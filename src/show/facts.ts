@@ -11,9 +11,6 @@ export interface Facts {
   sounds: { kinds: number; takes: number };
 }
 
-const ask = new URLSearchParams(location.search);
-export const SHOW_COST = ask.get('cost') !== '0';
-
 export let F = null as unknown as Facts;
 
 export async function loadFacts(): Promise<Facts> {

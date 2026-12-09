@@ -328,7 +328,7 @@ export class Figure {
     P.kneeL.copy(M.kneeL); P.kneeR.copy(M.kneeR); P.toeL = M.toeL; P.toeR = M.toeR;
   }
 
-  arms(P: Pose, M: Moment, open = Math.PI): void {
+  arms(P: Pose, M: Moment, open = Math.PI, back = 0): void {
     for (const s of [1, -1]) {
       const L = s > 0;
       vA.copy(L ? M.upL : M.upR).normalize(); vK.copy(L ? M.foreL : M.foreR).normalize(); vF.copy(L ? M.fingL : M.fingR).normalize();
@@ -351,19 +351,21 @@ export class Figure {
         vK.applyQuaternion(qR); vF.applyQuaternion(qR); vP.applyQuaternion(qR);
       }
       this.arm(P, s, vA, vK, vF, vP);
-      this.clear(P, s);
+      this.clear(P, s, back);
     }
   }
 
-  clear(P: Pose, s: number): void {
+  clear(P: Pose, s: number, back = 0): void {
     const G = this.girth, hand = s > 0 ? P.handL : P.handR, r = Math.floor((hand.y - P.hip.y - G.y0) / GIRTH);
     if (r < 0 || r >= G.side.length || G.side[r] === 0) return;
     const lean = (hand.y - P.hip.y - this.at.hips.y) * Math.tan(P.lean.x + P.spine.x * 0.5);
     const a = G.side[r] + FIST, c = (G.front[r] - G.back[r]) / 2 + FIST, mz = (G.front[r] + G.back[r]) / 2 + Math.max(lean, 0);
-    const dx = hand.x - P.hip.x, dz = hand.z - P.hip.z - mz, e = (dx / a) ** 2 + (dz / c) ** 2;
-    if (e >= 1 || e < 1e-6) return;
-    const k = 1 / Math.sqrt(e);
-    hand.x = P.hip.x + dx * k; hand.z = P.hip.z + mz + dz * k;
+    const dx = hand.x - P.hip.x, dz = hand.z - P.hip.z - mz;
+    if ((dx / a) ** 2 + (dz / c) ** 2 >= 1) return;
+    const X = dx / a, Z = dz / c + back, A = X * X + Z * Z;
+    if (A < 1e-6) return;
+    const B = back * Z, k = (B + Math.sqrt(B * B + A * (1 - back * back))) / A;
+    hand.x = P.hip.x + a * X * k; hand.z = P.hip.z + mz + c * (Z * k - back);
   }
 
   level(P: Pose, pitch: number, yaw: number): void {

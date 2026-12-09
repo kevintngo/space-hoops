@@ -57,6 +57,9 @@ export const CSS =  `
 #show .body { font-size: calc(30 * var(--u)); line-height: 1.42; color: var(--dim); margin-top: calc(22 * var(--u)); }
 #show .body b { color: var(--ink); font-weight: 650; }
 #show .num { font-variant-numeric: tabular-nums; }
+#show .logo { margin-top: calc(34 * var(--u)); height: calc(72 * var(--u)); color: var(--ink); }
+#show .logo svg { display: block; height: 100%; width: auto; }
+#show .logo + .chips { margin-top: calc(40 * var(--u)); }
 
 #show .dframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--line-strong); }
 #show .dframe rect { x: 1.5px; y: 1.5px; width: calc(100% - 3px); height: calc(100% - 3px); rx: 4px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.01 10; }

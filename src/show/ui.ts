@@ -200,6 +200,7 @@ export class Screen {
     this.reveal(title, 0.14, 0, 16, 0.55);
     let at = 0.3;
     if (step.body) { const b = h('div', 'body', cap, rich(step.body)); this.reveal(b, at, 0, 12, 0.5); at += 0.12; }
+    if (step.logo) { const l = h('div', 'logo', cap, step.logo); this.reveal(l, at, 0, 12, 0.5); at += 0.12; }
     if (step.stats?.length) {
       const g = h('div', 'stats', cap);
       for (const [n, w] of step.stats) h('div', 'stat', g, `<b>${rich(n)}</b><span>${rich(w)}</span>`);

@@ -42,6 +42,7 @@ export interface Step {
   kicker?: string;
   title: string;
   body?: string;
+  logo?: string;
   xl?: boolean;
   panel?: Side;
   lead?: string;
