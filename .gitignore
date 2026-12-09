@@ -6,3 +6,5 @@ dist/
 tools/shots/
 art/
 .claude/
+__pycache__/
+*.pyc

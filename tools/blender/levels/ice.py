@@ -34,35 +34,92 @@ plane('court', 'court', -XO, XO, ZB, ZF, 0.0, cut=2.0)
 box('base', 'cliff', (0, -0.03 - 7, (ZB + ZF) / 2), (2 * XO + 0.5, 14, ZF - ZB + 0.5), bevel=0.14, segs=2)
 
 # =====================================================================================================================
-# stonework: every block is its own, a little out of true, and one of three greys
+# stonework: every block is its own: a little out of true, its arrises eased and here and there chipped, set a little
+# unevenly, one of three greys. Each corner of a block says two things in a second set of texture coordinates, for the
+# game to shade it by: the block's own tone with how high the thing it belongs to stands (in one number: the tone, a
+# whole number 0..15, and the height over 8 m after the point), and whether the corner lies on a face (1) or an arris.
 STONE = {'stone_a': [], 'stone_b': [], 'stone_c': []}
-def stone(c, s, rot=None, kind=None):
-    STONE[kind or random.choice(list(STONE))].append((c, s) if rot is None else (c, s, rot))
+def stone(c, s, rot=None, kind=None, top=WALL_H, chip=0.2):
+    STONE[kind or random.choice(list(STONE))].append((c, s, rot, top, chip))
 
+def hew(dst, c, s, rot=None, top=WALL_H, chip=0.2):
+    """One block, cut and poured into the mesh `dst`."""
+    t = bmesh.new()
+    bmesh.ops.create_cube(t, size=1.0)
+    for v in t.verts: v.co = Vector([v.co[i] * s[i] + random.uniform(-0.005, 0.005) for i in range(3)])
+    bmesh.ops.bevel(t, geom=list(t.edges), offset=min(random.uniform(0.012, 0.026), min(s) * 0.2), offset_type='OFFSET', segments=1, profile=0.5, affect='EDGES')
+    if random.random() < chip:                 # a corner knocked off
+        sg = [random.choice((-1, 1)) for i in range(3)]
+        n = Vector([sg[i] * random.uniform(0.5, 1.5) for i in range(3)]).normalized()
+        co = Vector([sg[i] * s[i] / 2 for i in range(3)]) - n * random.uniform(0.035, 0.09)
+        cut = bmesh.ops.bisect_plane(t, geom=list(t.verts) + list(t.edges) + list(t.faces), dist=1e-5, plane_co=co, plane_no=n, clear_outer=True)
+        rim = [e for e in cut['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+        if len(rim) >= 3: bmesh.ops.edgeloop_fill(t, edges=rim)
+    bmesh.ops.recalc_face_normals(t, faces=t.faces); t.normal_update()
+    uv = dst.loops.layers.uv['UVMap']; knows = dst.loops.layers.uv['knows']
+    ou, ov = random.uniform(0, 7), random.uniform(0, 7)
+    code = math.floor(random.random() * 15.99) + min(top / 8.0, 0.999)
+    M = rot.to_3x3() if rot is not None else None
+    made = {}
+    for v in t.verts:
+        q = (M @ v.co) if M else v.co
+        made[v] = dst.verts.new(B(c[0] + q.x, c[1] + q.y, c[2] + q.z))
+    for f in t.faces:
+        n = f.normal; a = max(range(3), key=lambda i: abs(n[i]))
+        face = abs(n[a]) > 0.96 and f.calc_area() > 0.3 * s[(a + 1) % 3] * s[(a + 2) % 3]        # one of its six faces: not an arris, not a chip
+        nf = dst.faces.new([made[v] for v in f.verts])
+        for ls, ld in zip(f.loops, nf.loops):
+            q = ls.vert.co
+            ld[uv].uv = ((q.z if a == 0 else q.x) + ou, (q.z if a == 1 else q.y) + ov)
+            ld[knows].uv = (code, 1.0 if face else 0.0)
+    t.free()
+def masonry(name, material, blocks):
+    bm = bmesh.new(); bm.loops.layers.uv.new('UVMap'); bm.loops.layers.uv.new('knows')
+    for b in blocks: hew(bm, *b)
+    return finish(name, material, bm, sharp=50, weighted=True)
+
+COURSES = (0.34, 0.31, 0.25)                # a wall's courses, from the ground; a coping lies on them
+COPING = WALL_H - sum(COURSES)
 def wall_run(a, b, along_x, at):
-    """Two courses of blocks from a to b, their joints staggered. `at`: where the wall's middle runs."""
-    h = WALL_H / 2
-    for k in range(2):
-        t = a - (0.0 if k == 0 else random.uniform(0.35, 0.6))
+    """A wall from a to b: three courses of blocks of all lengths, their joints staggered, and a course of long coping stones that overhang. `at`: where the wall's middle runs."""
+    y = 0.0
+    for k, h in enumerate(COURSES):
+        t = a - (0.0 if k % 2 == 0 else random.uniform(0.2, 0.45))
         while t < b - 0.05:
-            L = random.uniform(0.85, 1.4)
-            if b - (t + L) < 0.55: L = b - t
-            d = WT + random.uniform(-0.04, 0.05); c = t + L / 2; y = h * (k + 0.5)
-            stone((c, y, at) if along_x else (at, y, c), (L - 0.016, h - 0.014, d) if along_x else (d, h - 0.014, L - 0.016))
+            L = random.uniform(0.3, 0.45) if random.random() < 0.15 else random.uniform(0.5, 1.05)
+            if b - (t + L) < 0.35: L = b - t
+            t0 = max(t, a); c = (t0 + t + L) / 2; L2 = t + L - t0
+            d = WT + random.uniform(-0.02, 0.03); o = at + random.uniform(-0.008, 0.008)
+            stone((c, y + h / 2, o) if along_x else (o, y + h / 2, c), (L2 - 0.012, h - 0.012, d) if along_x else (d, h - 0.012, L2 - 0.012))
             t += L
+        y += h
+    t = a
+    while t < b - 0.05:
+        L = random.uniform(0.9, 1.5)
+        if b - (t + L) < 0.6: L = b - t
+        c = t + L / 2; d = WT + 0.09 + random.uniform(-0.012, 0.012)
+        stone((c, y + COPING / 2, at) if along_x else (at, y + COPING / 2, c), (L - 0.012, COPING - 0.004, d) if along_x else (d, COPING - 0.004, L - 0.012), kind='stone_a', chip=0.3)
+        t += L
 wall_run(-XO, XO, True, Z0 - WT / 2)
 wall_run(-XO, XO, True, Z1 + WT / 2)
 wall_run(ZB, ZF, False, -(X1 + WT / 2))
 wall_run(ZB, ZF, False, X1 + WT / 2)
+# what shows between the blocks: the wall's heart, packed with frost
+boxes('wall_core', 'joint', [((0, (WALL_H - 0.1) / 2, Z0 - WT / 2), (2 * XO - 0.1, WALL_H - 0.1, WT - 0.07)), ((0, (WALL_H - 0.1) / 2, Z1 + WT / 2), (2 * XO - 0.1, WALL_H - 0.1, WT - 0.07)),
+                             ((-(X1 + WT / 2), (WALL_H - 0.1) / 2, (ZB + ZF) / 2), (WT - 0.07, WALL_H - 0.1, ZF - ZB - 0.1)), ((X1 + WT / 2, (WALL_H - 0.1) / 2, (ZB + ZF) / 2), (WT - 0.07, WALL_H - 0.1, ZF - ZB - 0.1))], bevel=0.004)
 
+def course(x, z, y, h, w, turned, top):
+    """One course of a pillar: two stones side by side, their joint off the middle and turned from the course below."""
+    k = random.uniform(0.4, 0.6); a = w * k; b = w - a
+    for (off, wide) in ((-w / 2 + a / 2, a), (w / 2 - b / 2, b)):
+        stone((x + (0 if turned else off), y + h / 2, z + (off if turned else 0)), (w if turned else wide - 0.01, h - 0.012, wide - 0.01 if turned else w), top=top)
 def pillar(x, z, tall):
-    stone((x, 0.2, z), (1.26, 0.4, 1.26)); y = 0.4
-    n = round((tall - 0.4 - 0.55) / 0.62); hh = (tall - 0.4 - 0.55) / n
+    stone((x, 0.2, z), (1.26, 0.4, 1.26), top=tall); y = 0.4
+    n = round((tall - 0.4 - 0.55) / 0.45); hh = (tall - 0.4 - 0.55) / n
     for i in range(n):
-        w = 0.92 + random.uniform(-0.03, 0.03)
-        stone((x + random.uniform(-0.015, 0.015), y + hh / 2, z + random.uniform(-0.015, 0.015)), (w, hh - 0.014, w)); y += hh
-    stone((x, y + 0.14, z), (1.18, 0.28, 1.18)); y += 0.28
-    stone((x, y + 0.135, z), (0.98, 0.27, 0.98))
+        course(x + random.uniform(-0.012, 0.012), z + random.uniform(-0.012, 0.012), y, hh, 0.92 + random.uniform(-0.025, 0.025), i % 2 == 1, tall); y += hh
+    stone((x, y + 0.14, z), (1.18, 0.28, 1.18), top=tall, kind='stone_a'); y += 0.28
+    stone((x, y + 0.135, z), (0.98, 0.27, 0.98), top=tall, kind='stone_a')
 CORNERS = [(sx * (X1 + WT / 2), z) for sx in (-1, 1) for z in (Z0 - WT / 2, Z1 + WT / 2)]
 for (x, z) in CORNERS: pillar(x, z, PILLAR_H)
 
@@ -70,7 +127,9 @@ for (x, z) in CORNERS: pillar(x, z, PILLAR_H)
 FIRES = [(-3.6, Z0 - WT / 2), (3.6, Z0 - WT / 2), (-(X1 + WT / 2), 1.2), (X1 + WT / 2, 1.2), (-(X1 + WT / 2), 8.4), (X1 + WT / 2, 8.4), (-3.6, Z1 + WT / 2), (3.6, Z1 + WT / 2)]
 bowls = []; coals = []
 for (x, z) in FIRES:
-    stone((x, 0.11, z), (1.08, 0.22, 1.08)); stone((x, 0.22 + 0.52, z), (0.86, 1.04, 0.86)); stone((x, 1.26 + 0.08, z), (1.06, 0.16, 1.06))
+    stone((x, 0.11, z), (1.08, 0.22, 1.08), top=PLINTH_H)
+    for i in range(3): course(x, z, 0.22 + i * 1.04 / 3, 1.04 / 3, 0.86 + random.uniform(-0.015, 0.015), i % 2 == 1, PLINTH_H)
+    stone((x, 1.26 + 0.08, z), (1.06, 0.16, 1.06), top=PLINTH_H, kind='stone_a')
     t = PLINTH_H
     bowls.append(lathe_path([(0.2, t), (0.22, t + 0.03), (0.1, t + 0.07), (0.085, t + 0.2), (0.17, t + 0.25), (0.34, t + 0.32), (0.43, t + 0.42), (0.455, t + 0.47), (0.475, t + 0.5), (0.44, t + 0.505)], x, z))
     coals.append(lathe_path([(0.43, t + 0.49), (0.37, t + 0.545), (0.22, t + 0.59), (0.0, t + 0.6)], x, z))
@@ -87,7 +146,7 @@ def stone_pole(m):
         w = 0.74 - i * 0.035; widths.append((y, y + hh, w))
         blocks.append(((random.uniform(-0.012, 0.012), y + hh / 2, POLE_Z + random.uniform(-0.012, 0.012)), (w, hh - 0.014, w))); y += hh
     blocks.append(((0, NECK_Y + 0.16 + 0.15, POLE_Z), (0.66, 0.3, 0.66)))                  # the stone that holds the beam down
-    boxes('hoop_column', 'stone_b', blocks, bevel=0.04)
+    masonry('hoop_column', 'stone_b', [(c, s, None, NECK_Y + 0.46, 0.25) for (c, s) in blocks])
     # the beam, and a strut under it
     z0 = POLE_Z - 0.5; z1 = BOARD_Z - BOARD_D - 0.03
     rise, run = 0.8, 0.72
@@ -129,9 +188,23 @@ bars('icicles', 'ice', ic, segs=6, sharp=30)
 # =====================================================================================================================
 # a bench against the wall: a plank seat on two stones
 BX, BZ, BW = -5.3, Z0 + 0.8, 2.7
-stone((BX - 0.95, 0.21, BZ), (0.42, 0.42, 0.62)); stone((BX + 0.95, 0.21, BZ), (0.42, 0.42, 0.62))
+stone((BX - 0.95, 0.21, BZ), (0.42, 0.42, 0.62), top=0.45); stone((BX + 0.95, 0.21, BZ), (0.42, 0.42, 0.62), top=0.45)
 boxes('bench', 'wood', [((BX, 0.485, BZ - 0.16), (BW, 0.13, 0.3)), ((BX, 0.485, BZ + 0.16), (BW, 0.13, 0.3))], bevel=0.015)
-for name, list_ in STONE.items(): boxes(name, name, list_, bevel=0.04)
+for name, list_ in STONE.items(): masonry(name, name, list_)
+# icicles under the copings, in rows where the melt comes off (on the faces the court sees)
+ic = []
+def drip(x, z):
+    L = random.uniform(0.05, 0.24) * (0.5 + 0.5 * random.random()); r = random.uniform(0.011, 0.02); y = WALL_H - COPING
+    ic.append(([(x, y + 0.012, z), (x, y - L * 0.45, z), (x, y - L, z)], [r, r * 0.55, 0.0]))
+for (a, b, along_x, at) in ((-X1, X1, True, Z0 + 0.03), (-X1, X1, True, Z1 - 0.03), (Z0, Z1, False, -X1 + 0.03), (Z0, Z1, False, X1 - 0.03)):
+    t = a + 0.4
+    while t < b - 0.4:
+        if wave(t, at, 0.55, 3.0) > 0.05:
+            for k in range(random.randint(1, 4)):
+                u = t + random.uniform(-0.12, 0.12)
+                drip(u, at) if along_x else drip(at, u)
+        t += random.uniform(0.18, 0.5)
+bars('wall_icicles', 'ice', ic, segs=5, sharp=30)
 
 # =====================================================================================================================
 # the mountain. The terrace is cut level into its shoulder: the ground climbs away to the west and south-west (left of
@@ -311,50 +384,49 @@ while len(RAGS) < 46:
     if 1.5 < d < 22 and (x - CX) * UP[0] + (z - CZ) * UP[1] > -16: RAGS.append((x, ground(x, z), z))
 
 # =====================================================================================================================
-# ice: a frozen fall down the bank above the left wall, crystals in clusters at its foot, and blocks of the glacier
-def prism(bm, x, z, y0, y1, r, sides=6, yaw=0.0, taper=1.0, lean=(0.0, 0.0), point=0.0, cut=0.0):
-    """A many-sided block standing from y0 to y1; `point`: how much of its height is a point at the top; `cut`: its top tipped."""
-    hgt = y1 - y0; shaft = hgt * (1 - point)
-    def at(t, rr, a, tip=0.0):
-        y = t * hgt
-        return bm.verts.new(B(x + lean[0] * y + rr * math.cos(a), y0 + y + tip, z + lean[1] * y + rr * math.sin(a)))
-    ang = [yaw + 2 * math.pi * (i + random.uniform(-0.18, 0.18)) / sides for i in range(sides)]
-    rad = [r * random.uniform(0.82, 1.1) for _ in range(sides)]
-    lo = [at(0.0, rad[i] * 0.86, ang[i]) for i in range(sides)]
-    hi = [at(shaft / hgt, rad[i] * taper, ang[i], cut * rad[i] * math.cos(ang[i] - yaw)) for i in range(sides)]
-    for i in range(sides): bm.faces.new((lo[i], lo[(i + 1) % sides], hi[(i + 1) % sides], hi[i]))
-    if point > 0:
-        tip = at(1.0, 0.0, 0.0)
-        for i in range(sides): bm.faces.new((hi[i], hi[(i + 1) % sides], tip))
-    else: bm.faces.new(hi)
-
-ice = bmesh.new()
-def cluster(x, z, tall, r, n, sink=0.4):
-    y = ground(x, z) - sink
-    prism(ice, x, z, y, y + tall, r, yaw=random.uniform(0, 1), taper=0.9, lean=(random.uniform(-0.08, 0.08), random.uniform(-0.08, 0.08)), point=0.24)
-    for i in range(n):
-        a = 2 * math.pi * (i + random.uniform(-0.3, 0.3)) / n; out = random.uniform(0.5, 1.5) * r; k = random.uniform(0.3, 0.72)
-        px, pz = x + out * math.cos(a), z + out * math.sin(a); tilt = random.uniform(0.22, 0.6)
-        prism(ice, px, pz, ground(px, pz) - sink, ground(px, pz) - sink + tall * k, r * random.uniform(0.38, 0.7), yaw=random.uniform(0, 1), taper=0.9,
-              lean=(tilt * math.cos(a), tilt * math.sin(a)), point=random.uniform(0.2, 0.34))
-cluster(-11.6, 0.6, 4.8, 0.66, 7)
-cluster(-11.2, -5.6, 3.7, 0.55, 6)
-cluster(-14.6, 6.0, 5.6, 0.75, 6)
-cluster(-8.6, -6.3, 3.0, 0.45, 5)
-cluster(-12.4, 12.5, 3.2, 0.5, 5)
-cluster(-17.5, -1.5, 4.2, 0.6, 5)
-cluster(-20.5, -9.0, 5.2, 0.7, 6)
-# the glacier's blocks, standing out of the bank above
-snowcaps = []
-for i in range(40):
-    x = random.uniform(-34, -15); z = random.uniform(-20, 12)
-    if float(outside(x, z)) < 6.5 or len(snowcaps) >= 16: continue
-    y = ground(x, z); top = y + random.uniform(2.4, 6.5); r = random.uniform(1.3, 2.5)
-    prism(ice, x, z, y - 2.0, top, r, sides=random.choice((5, 6, 6, 7)), yaw=random.uniform(0, 1), taper=random.uniform(0.8, 0.94), cut=random.uniform(-0.12, 0.12))
-    snowcaps.append((x, top, z, r))
-bmesh.ops.recalc_face_normals(ice, faces=ice.faces)
-ice.normal_update(); uv_box(ice)
-finish('ice', 'ice', ice, smooth=False)
+# ice: a frozen fall down the bank above the left wall, crystals in clusters at its foot and up the bank beside it
+# (its crystals are not made here: each kind is a model made from a picture and finished by tools/props.mjs, and this
+# only sets copies of them about, each stood on the ground where it is put, leaning with the slope, turned and sized)
+from mathutils import Quaternion
+PROPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'props')
+PIECES = {}
+def piece(kind):
+    if kind not in PIECES:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(PROPS, kind + '.glb'))
+        new = [o for o in bpy.data.objects if o not in before]
+        me = next(o for o in new if o.type == 'MESH').data
+        for o in new: bpy.data.objects.remove(o)
+        me.materials.clear(); me.materials.append(mat(kind.replace('-', '_')))
+        PIECES[kind] = me
+    return PIECES[kind]
+STOOD = []
+def stand(kind, x, z, turn=0.0, size=1.0, sink=0.3, lean=0.6):
+    e = 0.6
+    slope = Vector(((ground(x - e, z) - ground(x + e, z)) / (2 * e), 1.0, (ground(x, z - e) - ground(x, z + e)) / (2 * e))).normalized()
+    up = Vector((0, 1, 0)).lerp(slope, lean).normalized()
+    ob = bpy.data.objects.new('%s.%d' % (kind, len(STOOD)), piece(kind)); COL.objects.link(ob)
+    ob.location = B(x, ground(x, z) - sink * size, z); ob.scale = (size, size, size)
+    ob.rotation_mode = 'QUATERNION'
+    ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(B(*up)) @ Quaternion((0, 0, 1), turn)
+    STOOD.append((kind, x, z, size))
+# along the bank above the left wall, where the fires on that wall shine through them
+stand('ice-spikes', -11.9, 0.5, turn=0.4, size=1.0)
+stand('ice-shards', -10.7, -2.7, turn=2.2, size=1.0)
+stand('ice-shards', -10.9, 5.2, turn=5.1, size=1.1)
+stand('ice-spikes', -13.0, 11.8, turn=3.3, size=0.85)
+stand('ice-shards', -11.3, 14.6, turn=0.9, size=0.9)
+# at the corner behind the hoop and along the back wall
+stand('ice-fang', -13.4, -5.6, turn=2.5, size=1.0)
+stand('ice-spikes', -7.3, -7.2, turn=1.7, size=0.8)
+stand('ice-shards', -4.3, -5.9, turn=3.9, size=0.85)
+# and large ones up the bank, by the frozen fall
+stand('ice-fang', -17.0, 7.5, turn=5.6, size=1.3)
+stand('ice-spikes', -20.5, -11.5, turn=4.4, size=1.5)
+stand('ice-fang', -23.0, -4.5, turn=0.8, size=1.7)
+stand('ice-shards', -18.5, 1.5, turn=1.2, size=1.8)
+stand('ice-fang', -27.5, 6.0, turn=3.6, size=1.9)
+print('[ice] %d pieces of ice stood: %s' % (len(STOOD), ', '.join('%s %.1f' % (k[4:], ground(x, z)) for (k, x, z, s_) in STOOD)))
 
 # the frozen fall: a tongue of ice lying down the bank, in pipes like an organ's and in steps one above another
 def frozen_fall(foot, long, wide, cell=0.25):
@@ -385,22 +457,37 @@ frozen_fall((-13.2, -0.5), 17.0, 5.4)
 # =====================================================================================================================
 # snow: drifted against the foot of the wall inside, lying along its top, sitting on everything flat
 snow = bmesh.new()
+DRIFT = 1.2                      # how far in from the wall the drifts may come: players are kept that far off it
 def lie(x, z):
-    """How deep the snow lies on the floor inside the wall: banked against it, deepest where the wind leaves it (the west and north sides)."""
-    n1 = fbm(x * 0.33, z * 0.33, 3, seed=81)
-    def bank(d, deep, wide): return deep * (1 + 0.5 * n1) * (1 - sstep(0.0, 1.0, np.maximum(d, 0) / (wide * (1 + 0.55 * n1)))) ** 1.6
-    h = np.sqrt(bank(X1 + x, 0.34, 1.9) ** 2 + bank(z - Z0, 0.3, 1.6) ** 2 + bank(X1 - x, 0.2, 1.1) ** 2 + bank(Z1 - z, 0.24, 1.3) ** 2)
+    """
+    How deep the snow lies on the floor inside the wall. It is banked against the wall, deepest where the wind leaves
+    it (the west and north sides): a body of it that holds its height out from the wall and then rolls over a rounded
+    shoulder to the paving, never thinning to a sheet; its top sculpted into ridges and hollows that run with the
+    wind, its edge coming and going in tongues; scoured away at the feet of the plinths. Nowhere does it come as far
+    out as a player may stand (DRIFT).
+    """
+    n1 = fbm(x * 0.33, z * 0.33, 3, seed=81); n2 = fbm(x * 0.9 + 3.0, z * 0.9, 3, seed=84)
+    def bank(d, deep, wide):
+        w = np.minimum(wide * (0.72 + 0.5 * (n1 + 0.5) + 0.22 * n2), DRIFT - 0.06)
+        t = np.clip(np.maximum(d, 0) / w, 0, 1)
+        return deep * (0.62 + 0.75 * (n1 + 0.5)) * (1 - t ** 2.3) ** 0.72
+    h = np.sqrt(bank(X1 + x, 0.42, 0.95) ** 2 + bank(z - Z0, 0.38, 0.95) ** 2 + bank(X1 - x, 0.3, 0.8) ** 2 + bank(Z1 - z, 0.32, 0.85) ** 2)
+    body = sstep(0.05, 0.2, h)
+    # ridges the wind has cut along its top, and the hollows between them
+    a = x * WIND[0] + z * WIND[1]; b = z * WIND[0] - x * WIND[1]
+    h = h + body * (0.07 * (ridged(a * 0.22, b * 0.9, 3, seed=86) - 0.55) + 0.03 * fbm(x * 1.7, z * 1.7, 2, seed=82))
+    for (px, pz) in FIRES + CORNERS: h = h * (1 - 0.6 * np.exp(-((x - px) ** 2 + (z - pz) ** 2) / 0.55))
     # and round the foot of the hoop's column, trailing off down the wind
     a = x * WIND[0] + (z - POLE_Z) * WIND[1] - 0.35; b = (z - POLE_Z) * WIND[0] - x * WIND[1]
-    h = h + 0.17 * np.exp(-(a * a / 1.3 + b * b / 0.42)) * (0.55 + 0.9 * (0.5 + 0.5 * fbm(x * 1.6, z * 1.6, 2, seed=83)))
-    return h + 0.025 * fbm(x * 1.3, z * 1.3, 2, seed=82) * sstep(0.01, 0.1, h)
-def drifts(cell=0.13):
+    h = h + 0.2 * np.exp(-(a * a / 1.1 + b * b / 0.4)) * (0.55 + 0.9 * (0.5 + 0.5 * fbm(x * 1.6, z * 1.6, 2, seed=83)))
+    return np.maximum(h, 0)
+def drifts(cell=0.1):
     e = 0.12; nx = round((2 * X1 + 2 * e) / cell); nz = round((Z1 - Z0 + 2 * e) / cell)
     x, z = np.meshgrid(np.linspace(-X1 - e, X1 + e, nx + 1), np.linspace(Z0 - e, Z1 + e, nz + 1))
-    h = lie(x, z); uv = snow.loops.layers.uv.verify()
+    h = lie(x, z)
     V = {}
     def vert(j, i):
-        if (j, i) not in V: V[(j, i)] = snow.verts.new(B(x[j][i], h[j][i] - 0.015, z[j][i]))
+        if (j, i) not in V: V[(j, i)] = snow.verts.new(B(x[j][i], h[j][i] - 0.02, z[j][i]))
         return V[(j, i)]
     for j in range(nz):
         for i in range(nx):
@@ -421,15 +508,15 @@ def pillow(cx, cz, y0, wx, wz, deep, lip=0.035, n=8):
         rows.append(row)
     for j in range(n):
         for i in range(n): snow.faces.new((rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]))
-def cap(a, b, along_x, at, deep=0.17):
+def cap(a, b, along_x, at, deep=0.2):
     """Snow along the wall's top from a to b: deeper and shallower by chance, rounded over both edges, thin at its ends."""
-    L = b - a; n = max(6, round(L / 0.16)); m = 8; half = WT / 2 + 0.05; seed = random.uniform(0, 90); rows = []
+    L = b - a; n = max(6, round(L / 0.16)); m = 8; half = WT / 2 + 0.075; seed = random.uniform(0, 90); rows = []
     for i in range(n + 1):
         t = a + L * i / n; row = []
         end = smooth(clamp(min(t - a, b - t) / 0.45))
         deep_ = deep * (0.8 + 0.55 * noise.noise(Vector((t * 0.6 + seed, seed, 0.0)))) * (0.2 + 0.8 * end)
         for j in range(m + 1):
-            v = j / m * 2 - 1; y = WALL_H - 0.05 + (deep_ + 0.05) * (1 - abs(v) ** 2.4); w = at + v * half
+            v = j / m * 2 - 1; y = WALL_H - 0.06 + (deep_ + 0.06) * (1 - abs(v) ** 3.0) ** 0.8; w = at + v * half
             row.append(snow.verts.new(B(t, y, w) if along_x else B(w, y, t)))
         rows.append(row)
     for i in range(n):
@@ -453,8 +540,8 @@ def mound(a, b, r0, r1, squash, step=0.45):
     first = len(snow.verts)
     sweep(snow, pts, rad, segs=10)
     for v in list(snow.verts)[first:]: v.co.z = a[1] + (v.co.z - a[1]) * squash
-def heap(c, r, squash, rough=0.12):
-    made = bmesh.ops.create_icosphere(snow, subdivisions=3, radius=r)['verts']
+def heap(c, r, squash, rough=0.12, fine=3):
+    made = bmesh.ops.create_icosphere(snow, subdivisions=fine, radius=r)['verts']
     for v in made:
         k = 1 + rough * noise.noise(v.co * (1.6 / r) + Vector(c))
         v.co.x *= k; v.co.y *= k; v.co.z *= squash * k
@@ -464,8 +551,14 @@ pillow(BX - 0.15, BZ, 0.55, BW - 0.4, 0.6, 0.1); heap((BX + 1.05, 0.56, BZ + 0.0
 mound((-BOARD_W / 2 - 0.02, BOARD_Y0 + BOARD_H + 0.03, BOARD_Z - BOARD_D / 2), (BOARD_W / 2 + 0.02, BOARD_Y0 + BOARD_H + 0.03, BOARD_Z - BOARD_D / 2), 0.055, 0.085, 0.75, step=0.2)
 mound((0, NECK_Y + 0.15, POLE_Z + 0.4), (0, NECK_Y + 0.15, BOARD_Z - BOARD_D - 0.1), 0.1, 0.15, 0.5, step=0.2)
 pillow(0, POLE_Z, NECK_Y + 0.46, 0.66, 0.66, 0.12)
-# and on the glacier's blocks
-for (x, y, z, r) in snowcaps: heap((x, y - 0.05, z), r * 1.02, 0.3, rough=0.2)
+# lumps that have rolled off the drifts and fallen from the wall's top
+for i in range(46):
+    side = random.choice('wwwnnnes'); t = random.uniform(-1, 1)
+    d = random.uniform(0.25, DRIFT + 0.25)
+    x, z = {'w': (-X1 + d, Z0 + (Z1 - Z0) * (t * 0.5 + 0.5)), 'e': (X1 - d, Z0 + (Z1 - Z0) * (t * 0.5 + 0.5)), 'n': (X1 * t, Z0 + d), 's': (X1 * t, Z1 - d)}[side]
+    if abs(x) < 1.2 and z < 0: continue
+    r = random.uniform(0.045, 0.13); y = float(lie(np.array([x]), np.array([z]))[0])
+    heap((x, y + r * 0.25, z), r, random.uniform(0.55, 0.8), rough=0.25, fine=1)
 bmesh.ops.recalc_face_normals(snow, faces=snow.faces)
 snow.normal_update(); uv_box(snow)
 finish('snow', 'snow', snow, sharp=70)
@@ -488,4 +581,5 @@ marks = {'fire%d' % i: (x, PLINTH_H + 0.52, z) for i, (x, z) in enumerate(FIRES)
 marks.update({'gust%02d' % i: p for i, p in enumerate(GUSTS)})
 marks.update({'rag%02d' % i: p for i, p in enumerate(RAGS)})
 print('[ice] %d crests, %d rags' % (len(GUSTS), len(RAGS)))
-write(OUT, walk=(X1 - 0.38, Z0 + 0.36, Z1 - 0.38), marks=marks)
+marks.update({'wall0': (X1, 0.0, Z0), 'wall1': (X1, 0.0, Z1)})          # the wall's inner faces
+write(OUT, walk=(X1 - DRIFT, Z0 + DRIFT, Z1 - DRIFT + 0.1), marks=marks)

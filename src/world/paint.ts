@@ -1,8 +1,9 @@
 // Paint that is drawn, not pictured: the lines of a court, worked out by the shader from the court's measurements, so
 // a line is sharp however close you stand and every level's court is marked the same way in its own colours. And the
-// net, which every hoop has: a sleeve the shader swings and the ball pushes out.
-import { DoubleSide, MeshStandardMaterial, Vector3, Vector4, type Texture } from 'three';
-import { NOISE, after, head, rework, world } from '../engine/surfaces';
+// board's lines, worked out the same way, for a board that is a pane of glass (or of anything else a level likes).
+import { MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, type Texture } from 'three';
+import { LITE } from '../core/device';
+import { NOISE, after, head, rework, world, type Shader } from '../engine/surfaces';
 import type { Dims } from '../levels/types';
 
 export type RGB = [number, number, number];
@@ -24,7 +25,10 @@ export interface CourtPaint {
 /**
  * Where a court's lines and areas are, for a floor's shader (which must have vWp: see world()). It leaves: `cp`, the
  * place on the floor; `cpx`, a pixel there in metres; `cin`, `ckey`, `cmid`, each more than 0 inside the court, the
- * key and the centre circle; and `cline`, 1 on a line. What the paint looks like is each level's own business.
+ * key and the centre circle; `cd`, how far it is to the nearest line's middle (and to the nearest of each kind:
+ * `cdEdge` the court's own edge, `cdKey` the key's, `cdFt` the free-throw circle, `cdMid` the centre circle, `cdArc`
+ * the three-point line, `cdHash` the marks along the key); and `cline`, 1 on a line. What the paint looks like is
+ * each level's own business.
  */
 export function courtLines(d: Dims): string {
   const c = d.court, zc = Math.sqrt(c.arcR * c.arcR - c.arcX * c.arcX);
@@ -36,13 +40,13 @@ export function courtLines(d: Dims): string {
       float ckey = min(${f(c.keyW)} - abs(cp.x), min(cp.y - (${f(c.baseZ)}), ${f(c.ftZ)} - cp.y));
       float cmid = ${f(c.ftR)} - length(cp - vec2(0., ${f(c.halfZ)}));
       // the lines: how far to the nearest
-      float cd = min(abs(cin), abs(ckey));
-      cd = min(cd, abs(length(cp - vec2(0., ${f(c.ftZ)})) - ${f(c.ftR)}));
-      cd = min(cd, abs(cmid));
-      cd = min(cd, cp.y > ${f(zc)} ? abs(length(cp) - ${f(c.arcR)}) : max(abs(abs(cp.x) - ${f(c.arcX)}), (${f(c.baseZ)}) - cp.y));
+      float cdEdge = abs(cin), cdKey = abs(ckey), cdMid = abs(cmid);
+      float cdFt = abs(length(cp - vec2(0., ${f(c.ftZ)})) - ${f(c.ftR)});
+      float cdArc = cp.y > ${f(zc)} ? abs(length(cp) - ${f(c.arcR)}) : max(abs(abs(cp.x) - ${f(c.arcX)}), (${f(c.baseZ)}) - cp.y);
       float hx = abs(abs(cp.x) - ${f(c.keyW + 0.17)}) - 0.17;
       float hz = min(min(abs(cp.y - 0.7), abs(cp.y - 1.55)), min(abs(cp.y - 2.4), abs(cp.y - 3.05)));
-      cd = min(cd, max(hx + 0.035, hz));
+      float cdHash = max(hx + 0.035, hz);
+      float cd = min(min(min(cdEdge, cdKey), min(cdFt, cdMid)), min(cdArc, cdHash));
       float cline = 1. - smoothstep(0.035 - cpx, 0.035 + cpx, cd);`;
 }
 
@@ -76,29 +80,76 @@ export function paintCourt(m: MeshStandardMaterial, d: Dims, look: CourtPaint, k
   });
 }
 
-/** What the net's shader is told each frame (by world/court.ts): where the ball is, and how the net is swinging. */
-export const NETU = { uBall: { value: new Vector3(0, -9, 0) }, uSwing: { value: new Vector4() }, uTime: TIME };
+/** The net's links (world/chain.ts): steel, as bright and as smooth as the level says. (`map` and `normalMap` are not used: the net is not a picture of chain any more.) */
+export function netMaterial(_d: Dims, _map: Texture | null, _normalMap: Texture | null, look: { metal: number; rough: number; tint?: number }): MeshStandardMaterial {
+  return new MeshStandardMaterial({ color: look.tint ?? 0xc9ced4, metalness: look.metal, roughness: look.rough });
+}
 
-/** The net: a sleeve wearing a picture of links or cord (`map`, with see-through gaps), swung and pushed by its shader. */
-export function netMaterial(d: Dims, map: Texture, normalMap: Texture, look: { metal: number; rough: number }): MeshStandardMaterial {
-  const net = new MeshStandardMaterial({ map: map.clone(), normalMap: normalMap.clone(), side: DoubleSide, alphaToCoverage: true, metalness: look.metal, roughness: look.rough });
-  for (const t of [net.map!, net.normalMap!]) { t.repeat.set(12, 4); t.needsUpdate = true; }
-  net.userData = { cast: false, receive: false };
-  const top = d.rim.y - d.rim.t;
-  rework(net, 'net', (s) => {
-    Object.assign(s.uniforms, NETU);
-    s.vertexShader = head(s.vertexShader, 'uniform vec3 uBall; uniform vec4 uSwing; uniform float uTime;');
-    s.vertexShader = after(s.vertexShader, '#include <begin_vertex>', /* glsl */ `
-      float nt = clamp((${f(top)} - position.y)/${f(d.net.len)}, 0., 1.), lag = nt*nt;
-      transformed.xz += uSwing.xz*lag;
-      transformed.y += uSwing.y*nt;
-      transformed.xz += 0.006*lag*uSwing.w*vec2(sin(uTime*23. + position.x*47.), cos(uTime*19. + position.z*43.));
-      // the ball, inside, pushes the net out round itself
-      float cut = ${f(d.ball * d.ball)} - (transformed.y - uBall.y)*(transformed.y - uBall.y);
-      if (cut > 0. && length(uBall.xz) < ${f(d.rim.r)}) {
-        vec2 off = transformed.xz - uBall.xz; float need = sqrt(cut) + 0.014, len = length(off);
-        if (len < need) transformed.xz = uBall.xz + off/max(len, 1e-4)*need;
-      }`);
+/** Give a shader each point's place and facing in its own object, as it was built: vOp, vOn. (What is hung and swings keeps its paint where it is.) */
+export function own(s: Shader): void {
+  s.vertexShader = head(s.vertexShader, 'varying vec3 vOp; varying vec3 vOn;');
+  s.vertexShader = after(s.vertexShader, '#include <beginnormal_vertex>', 'vOn = objectNormal;');
+  s.vertexShader = after(s.vertexShader, '#include <begin_vertex>', 'vOp = position;');
+  s.fragmentShader = head(s.fragmentShader, 'varying vec3 vOp; varying vec3 vOn;');
+}
+
+/**
+ * Where a board's lines are, for the board's own shader (which must have vOp and vOn: see own()). It leaves: `bp`,
+ * the place on the board (x across from its middle, y up from its lower edge); `bpx`, a pixel there in metres; `bedge`,
+ * how far in from the board's edge; `bsq`, less than 0 inside the shooter's square; and `bline`, 1 on a line (the band
+ * round the edge, and the square), on both of the board's faces. What the lines are made of is each level's business.
+ */
+export function boardLines(d: Dims): string {
+  const b = d.board, q = b.square, t = q[3] ?? 0.045;
+  return /* glsl */ `
+      vec2 bp = vec2(vOp.x, vOp.y - ${f(b.y0)});
+      float bpx = length(fwidth(bp))*0.7 + 1e-4;
+      float bedge = min(${f(b.w / 2)} - abs(bp.x), min(bp.y, ${f(b.h)} - bp.y));
+      vec2 bq = abs(bp - vec2(0., ${f(q[2] - b.y0 + q[1] / 2)})) - vec2(${f(q[0] / 2)}, ${f(q[1] / 2)});
+      float bsq = max(bq.x, bq.y);
+      float bline = max(1. - smoothstep(0.06 - bpx, 0.06 + bpx, bedge), smoothstep(-${f(t)} - bpx, -${f(t)} + bpx, bsq)*(1. - smoothstep(-bpx, bpx, bsq)));
+      bline *= step(0.5, abs(vOn.z));`;
+}
+
+export interface BoardGlass {
+  /** what the pane does to what is seen through it, and its lines' paint (as light sees them) */
+  tint: RGB; line: RGB;
+  /** how scuffed and dusty it is (0: new .. 1: an old street court's), and how much its paint has chipped */
+  scuff: number; chips: number;
+}
+/**
+ * A board that is a pane: what is behind it is seen through it, a little softened, more so where it is scuffed and
+ * dusty (most along its frame, and round the square where the ball is banked off it). Its lines are paint on it.
+ * (On a small machine what is behind is not drawn a second time to be bent and softened: the pane is only thin.)
+ */
+export function glassBoard(d: Dims, look: BoardGlass, key = 'board-glass'): MeshPhysicalMaterial {
+  const m = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, ior: 1.32, thickness: d.board.d, transmission: LITE ? 0 : 1, transparent: LITE, specularIntensity: 1 });
+  m.envMapIntensity = 1.5;
+  m.userData = { cast: false };
+  const q = d.board.square;
+  rework(m, key + (LITE ? '-lite' : ''), (s) => {
+    own(s);
+    s.fragmentShader = head(s.fragmentShader, NOISE + 'float bHaze = 0., bPaint = 0.;');
+    s.fragmentShader = after(s.fragmentShader, '#include <map_fragment>', /* glsl */ `${boardLines(d)}
+      // scuffs: long smears, finer scratches, and where the ball strikes round the square
+      vec2 bm = bp - vec2(0., ${f(q[2] - d.board.y0 + q[1] * 0.45)});
+      float bnear = exp(-dot(bm, bm)/0.42);
+      float bs = clouds2(bp*vec2(1.6, 4.2) + 3.)*0.62 + clouds2(bp*9. + 11.)*0.34 + bnear*0.3;
+      float bscratch = smoothstep(0.93, 1., noise2(vec2(dot(bp, vec2(0.83, 0.56))*7., dot(bp, vec2(-0.56, 0.83))*170.)))*smoothstep(0.35, 0.7, clouds2(bp*1.3 + 7.));
+      float bdust = exp(-bedge*7.5)*(0.55 + 0.45*noise2(bp*23.)) + 0.25*exp(-bp.y*5.);
+      bHaze = clamp(0.07 + (smoothstep(0.52, 0.86, bs)*0.75 + bscratch*0.6 + bdust*0.8)*${f(look.scuff)}, 0., 1.)*step(0.5, abs(vOn.z));
+      // the paint: chipped, most where the ball strikes
+      float bchip = smoothstep(0.6, 0.68, clouds2(bp*14. + 40.) + 0.12*bnear)*${f(look.chips)};
+      bPaint = bline*(1. - bchip);
+      diffuseColor.rgb = mix(mix(${vec3(look.tint)}, vec3(0.86, 0.88, 0.86), bHaze*0.5), ${vec3(look.line)}*(0.9 + 0.2*noise2(bp*31.)), bPaint);
+      ${LITE ? 'diffuseColor.a *= mix(0.16 + 0.5*bHaze, 0.97, bPaint);' : ''}
+    `);
+    s.fragmentShader = after(s.fragmentShader, '#include <roughnessmap_fragment>', 'roughnessFactor = mix(mix(0.06, 0.6, bHaze), 0.7, bPaint);');
+    if (!LITE) {
+      const chunk = ShaderChunk.transmission_fragment, mark = 'material.transmission = transmission;';
+      if (!chunk.includes(mark)) throw new Error('the pane: three no longer sets transmission where it did');
+      s.fragmentShader = s.fragmentShader.replace('#include <transmission_fragment>', chunk.replace(mark, 'material.transmission = transmission*(1. - 0.93*bPaint)*(1. - 0.42*bHaze);'));
+    }
   });
-  return net;
+  return m;
 }

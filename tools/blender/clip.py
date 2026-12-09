@@ -12,7 +12,8 @@
 # What kind of clip it is decides how it is trimmed:
 #   loop   goes round (an idle): the last frame, which is the first again, is dropped
 #   gait   goes round and covers ground (a jog): also turned so that it starts as the left foot comes down, and told
-#          how fast it covers the ground (leg lengths a second) and which way, so the game can keep step with the floor
+#          how fast it covers the ground (leg lengths a second) and which way, so the game can keep step with the floor;
+#          one that goes forward has its arms kept in time against its legs (ARM_LAG)
 #   beat   goes round to a count (a dribble): turned to start with the right hand at its highest, and told the frame of
 #          each time it is there again, so the game can keep it in time with the ball
 #
@@ -37,6 +38,23 @@ def turns(R):
     x = math.asin(max(-1.0, min(1.0, -R[1, 2])))
     if abs(R[1, 2]) < 0.9999999: return [x, math.atan2(R[0, 2], R[2, 2]), math.atan2(R[1, 0], R[1, 1])]
     return [x, math.atan2(-R[2, 0], R[0, 0]), 0.0]
+
+ARMS = ['upL', 'upR', 'foreL', 'foreR', 'fingL', 'fingR', 'palmL', 'palmR']
+ARM_LAG = 0.42
+
+def wave(x):
+    """Where (0..1 of the way round) a track that goes round once is at its highest, by its slowest swing."""
+    a = np.arange(len(x)) * 2 * math.pi / len(x)
+    return (math.atan2(float(np.sum(x * np.sin(a))), float(np.sum(x * np.cos(a)))) / (2 * math.pi)) % 1.0
+
+def arm_swing(T):
+    """How far forward the left hand is of the right, from the lines of the arms (arm lengths)."""
+    return ((T['upL'][:, 2] + T['foreL'][:, 2]) - (T['upR'][:, 2] + T['foreR'][:, 2])) / 4
+
+def late(v, d):
+    """A track that goes round, played `d` frames later (between frames, read in a straight line; ways stay unit long)."""
+    n = len(v); f = (np.arange(n) - d) % n; i = np.floor(f).astype(int); t = (f - i)[:, None]
+    return unit(v[i] * (1 - t) + v[(i + 1) % n] * t)
 
 def read(path):
     """Every frame of a clip: where each bone is and how it is turned from the way it rests, in the game's frame."""
@@ -120,6 +138,16 @@ def carry(name, kind, path):
         roll = tops[0]
         meta['beats'] = [t - roll for t in tops]
     for k in T: T[k] = np.roll(T[k], -roll, axis=0)
+    if kind == 'gait' and meta['dir'][1] > 0.7:
+        # a run's arms swing against its legs: each arm is furthest forward a little before the other foot is (ARM_LAG
+        # of a step after its own side's foot). A recording whose arms keep another time (the sprint's are a quarter of
+        # a step early, so mixed with the jog the two swings cancel and the arms barely move) has its arms re-timed to
+        # that; nothing else of it is moved
+        lag = (wave(arm_swing(T)) - wave((T['footL'][:, 2] - T['footR'][:, 2]) / 2)) % 1.0
+        shift = ((ARM_LAG - lag + 0.5) % 1.0 - 0.5) * n
+        if abs(shift) > 0.25:
+            for k in ARMS: T[k] = late(T[k], shift)
+        print('[clip] %-13s arms %.2f of a step after the feet, moved %.2f frames' % (name, lag, shift if abs(shift) > 0.25 else 0))
     meta.update({'n': n, 'fps': fps, 'leg': round(leg, 4)})
     print('[clip] %-13s %-4s %3d frames at %d a second, leg %.3f m, closes to %.3f%s%s' % (
         name, kind, n, fps, leg, closes, ', %.2f legs/s towards %s, starts at frame %d' % (meta['speed'], meta['dir'], roll) if kind == 'gait' else '',

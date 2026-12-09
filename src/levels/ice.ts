@@ -5,7 +5,7 @@
 // blowing off the crests and running over the ice. (Its model: tools/blender/levels/ice.py.)
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshStandardMaterial, PointLight, Points, ShaderMaterial, Vector2, Vector3,
-  type Material, type Object3D,
+  type Material, type Object3D, type Texture,
 } from 'three';
 import { Post, camera } from '../engine/post';
 import { NOISE, after, fetchTile, head, picture, rework, sized, surface, tile, world, type Shader } from '../engine/surfaces';
@@ -208,6 +208,75 @@ function mountain(d: Dims): MeshStandardMaterial {
       totalEmissiveRadiance += vec3(0.8, 0.9, 1.2)*glint*2.*mSnow*(1. - smoothstep(6., 30., mD)); }`);
   });
   m.userData = { cast: false };
+  return m;
+}
+
+/** what was on the screen a frame ago, softened (the picture's own half-size copy of itself), and how large the screen is: what clear ice shows of the world behind it */
+const BEHIND = { value: null as Texture | null }, SCREEN = { value: new Vector2(1, 1) };
+
+/**
+ * A thing made from a picture (tools/props.mjs), ice above all: crystals standing out of snow and rock. (`clear`: whether
+ * any of it is ice to be seen into; a cairn or a boulder is not.) Its paint says what is what:
+ * strong blue-green is clear ice, pale is frost, white is snow, grey is rock. Clear ice has almost no colour on its
+ * face and is very smooth. What shows in it is the picture behind it, bent on the way through and gone blue-green
+ * with the ice it crossed (the model says at every corner how thick it is there); the moon beyond it lights it
+ * through, and so does a fire; cracks and the white of old breaks hang in it at two depths and keep their places
+ * as the eye moves round; and it holds a faint light of its own, most where it is thick and along the breaks,
+ * breathing slowly.
+ */
+function crystal(paint: Texture, relief: Texture, clear = true): MeshStandardMaterial {
+  for (const t of [paint, relief]) { t.flipY = false; t.needsUpdate = true; }                  // (a model's pictures are the other way up)
+  const m = new MeshStandardMaterial({ map: paint, normalMap: relief, roughness: 1, metalness: 0, envMapIntensity: 1.5 });
+  m.normalScale.setScalar(0.8);
+  rework(m, clear ? 'ice-crystal' : 'ice-prop', (s) => {
+    begin(s, `uniform sampler2D tBehind; uniform vec2 uScreen; uniform mat4 uLens; varying vec2 vKnow; float kIce, kClear, kFrost;`);
+    s.uniforms.tBehind = BEHIND; s.uniforms.uScreen = SCREEN; s.uniforms.uLens = { value: camera.projectionMatrix };
+    s.vertexShader = head(s.vertexShader, 'attribute vec2 uv1; varying vec2 vKnow;');
+    s.vertexShader = after(s.vertexShader, '#include <begin_vertex>', 'vKnow = uv1;');
+    s.fragmentShader = after(s.fragmentShader, '#include <map_fragment>', /* glsl */ `
+      vec3 paint = diffuseColor.rgb;
+      float pHi = max(paint.r, max(paint.g, paint.b)), pLo = min(paint.r, min(paint.g, paint.b));
+      kIce = ${clear ? 'smoothstep(0.38, 0.62, (pHi - pLo)/max(pHi, 1e-3))*step(paint.r, paint.b)' : '0.*pHi*pLo'};
+      // frost and snow settle on whatever of it faces up, in patches, and a little anywhere
+      float cup = smoothstep(0.45, 0.9, normalize(vWn).y);
+      kFrost = clamp(cup*(0.35 + 0.9*noise3(vWp*2.1)) + 0.14*smoothstep(0.6, 0.9, noise3(vWp*5.7 + 8.)), 0., 1.);
+      kClear = kIce*(1. - kFrost);
+      float pale = dot(paint, vec3(0.3333));
+      vec3 foot = mix(paint*vec3(0.92, 0.96, 1.05), ${vec3(SNOW)}, max(smoothstep(${clear ? '0.3, 0.55' : '0.5, 0.8'}, pale), cup*0.9)*fireFar(vWp, 1.4));
+      diffuseColor.rgb = mix(foot, mix(vec3(0.02, 0.045, 0.06), ${vec3(FROST)}, kFrost), kIce);`);
+    s.fragmentShader = after(s.fragmentShader, '#include <roughnessmap_fragment>', 'roughnessFactor = mix(0.9, 0.06, kClear);');
+    s.fragmentShader = after(s.fragmentShader, '#include <lights_fragment_end>', 'reflectedLight.indirectDiffuse *= 1. - 0.6*vKnow.y;');
+    s.fragmentShader = after(s.fragmentShader, '#include <emissivemap_fragment>', /* glsl */ `
+      if (kClear > 0.01) {
+        vec3 cV = normalize(cameraPosition - vWp);
+        vec3 cN = normalize((vec4(normal, 0.)*viewMatrix).xyz);
+        float cnv = abs(dot(cN, cV));
+        float glance = 0.03 + 0.97*pow(1. - cnv, 5.);                                 // what its face throws back instead of letting through
+        // how much ice the eye looks through here: what stands behind this face, less of it at a glancing edge
+        float thick = vKnow.x*1.6*(0.3 + 0.7*cnv);
+        // the picture behind, bent: where the sight line comes out, a frame ago
+        vec3 bent = refract(-cV, cN, 0.76);
+        vec4 bc = uLens*viewMatrix*vec4(vWp + bent*(0.3 + thick), 1.);
+        vec2 suv = gl_FragCoord.xy/uScreen, buv = bc.xy/max(bc.w, 1e-3)*0.5 + 0.5;
+        buv = mix(suv, buv, smoothstep(0., 0.05, min(min(buv.x, 1. - buv.x), min(buv.y, 1. - buv.y)))*step(0.01, bc.w));
+        vec3 behind = min(texture2D(tBehind, buv).rgb, vec3(2.5));
+        vec3 through = exp(-thick*vec3(2.4, 0.7, 0.4));                               // red is lost first
+        // what hangs inside it, at two depths: cracks, and the white of old breaks
+        vec3 p1 = vWp + bent*0.09, p2 = vWp + bent*0.32;
+        float crack = pow(1. - abs(noise3(p1*vec3(2.9, 1.1, 2.9) + 4.)*2. - 1.), 16.)*0.9 + pow(1. - abs(noise3(p2*vec3(1.6, 0.6, 1.6) + 11.)*2. - 1.), 11.)*0.6;
+        float flaws = crack + smoothstep(0.6, 0.85, noise3(p2*1.2 + 20.))*(0.4 + 0.6*noise3(p2*6. + 3.))*0.7;
+        // the light that comes through it: the moon's from beyond, and a fire's
+        vec3 lit = ${vec3(MOONLIGHT)}*${f(MOON_POWER)}*(0.03 + 0.05*max(dot(-cN, LIGHTD), 0.) + 0.5*pow(max(dot(-cV, MOOND), 0.), 6.));
+        for (int i = 0; i < ${FIRES}; i++) {
+          vec3 fl = uFires[i] - vWp; float d2 = dot(fl, fl); fl *= inversesqrt(d2);
+          lit += vec3(1., 0.44, 0.12)*(${f(FIRE)}/(2. + d2))*(0.2 + 0.8*pow(max(dot(-cV, fl), 0.), 2.))*0.09;
+        }
+        vec3 body = mix(vec3(1.), vec3(0.3, 0.78, 0.9), clamp(thick*1.4, 0., 1.));        // light inside it takes its colour
+        float breathe = 0.82 + 0.18*sin(uTime*0.55 + vWp.x*0.31 + vWp.z*0.23);
+        vec3 own = vec3(0.012, 0.075, 0.12)*(0.3 + 1.2*vKnow.x + 1.5*flaws)*breathe;
+        totalEmissiveRadiance += kClear*(1. - glance)*(behind*through*0.9 + lit*body*(0.6 + 1.6*flaws) + own)*(1. - 0.5*vKnow.y);
+      }`);
+  });
   return m;
 }
 
@@ -456,6 +525,9 @@ export const ICE: Level = {
       picture('assets/tex/chainnet_c.png', true), picture('assets/tex/chainnet_n.png', false),
       ...['flagstone', 'hewn', 'steel', 'planks', 'canvas', 'crag', 'drift'].map(fetchTile),
     ]);
+    // the crystals: each kind's paint and fine relief
+    const kinds = ['ice-spikes', 'ice-fang', 'ice-shards', 'icicle-ledge', 'rock-boulders', 'rock-scree', 'cairn-standard', 'waystone', 'spear-rack'];
+    const drawn = await Promise.all(kinds.flatMap((k) => [picture(`assets/props/${k}_c.webp`, true, false), picture(`assets/props/${k}_n.webp`, false, false)]));
     const court = surface('flagstone', 3.2, { bump: 0.6 });
     iceCourt(court, dims);
     court.userData = { cast: false };
@@ -474,6 +546,7 @@ export const ICE: Level = {
       stone_c: rimed(surface('hewn', 1.7, { tint: 0xa9adb5 }), 0.35),
       snow: snowy('ice-snow'),
       ice: icy('ice-ice', { deep: [0.04, 0.16, 0.32], pale: [0.55, 0.78, 0.93], glow: [0.035, 0.11, 0.2], rough: 0.14 }),
+      ...Object.fromEntries(kinds.map((k, i) => [k.replace('-', '_'), crystal(drawn[i * 2], drawn[i * 2 + 1], i < 4)])),
       iceboard: icy('ice-board', { deep: [0.1, 0.25, 0.42], pale: [0.64, 0.82, 0.94], glow: [0.03, 0.07, 0.12], rough: 0.2 }),
       frost: new MeshStandardMaterial({ color: 0xdfeaf5, roughness: 0.8 }),
       iron: rimed(surface('steel', 0.9, { tint: 0x2c3038, metal: 0.9 }), 0.45),
@@ -508,6 +581,8 @@ export const ICE: Level = {
 
   frame(_dt: number, time: number): void {
     PX.value = Post.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    if (Post.down[0]) BEHIND.value = Post.down[0].texture;
+    SCREEN.value.set(Post.w, Post.h);
     // a fire is never quite the same brightness twice
     lights.forEach((l, i) => { l.intensity = FIRE * (0.8 + 0.14 * Math.sin(time * 9.1 + i * 2.3) + 0.1 * Math.sin(time * 14.7 + i * 5.1) + 0.06 * Math.sin(time * 23.3 + i)); });
   },

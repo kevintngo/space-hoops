@@ -59,7 +59,7 @@ bars('fence_rails', 'steel', rails, segs=8)
 mesh_bm.normal_update(); finish('fence_mesh', 'chainlink', mesh_bm, smooth=False)
 
 # =====================================================================================================================
-hoop()
+hoop(square=False, bolts=False, pad=True)
 
 # =====================================================================================================================
 # a bench against the wall

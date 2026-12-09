@@ -6,11 +6,12 @@
 //   E (hold, let go)   shoot           Space   dunk or lay up near the rim; jump anywhere else
 //   Z / C              cross to the left / right hand (the hand the ball is already in: a hesitation)
 //   X                  step back       R       pump fake
+//   F                  challenge the rival (in free play, near him)
 import { clamp } from './math';
 
 const KEYMAP: Record<string, string> = {
   KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
-  ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyE: 'shoot', KeyZ: 'left', KeyC: 'right', KeyX: 'back', KeyR: 'pump',
+  ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyE: 'shoot', KeyZ: 'left', KeyC: 'right', KeyX: 'back', KeyR: 'pump', KeyF: 'challenge',
 };
 /** How far the eye turns for a pixel of mouse, and how far up and down it may look (rad; down is positive). */
 const TURN = 0.0042, PITCH_MIN = 0.04, PITCH_MAX = 1.25;
@@ -32,6 +33,8 @@ export const Input = {
   /** the player has turned the eye by hand in this long (s): it is left where they put it */
   sinceTurn: 99,
   drag: -1,
+  /** the keys are not the game's just now (a menu or the title is up): they are left to the page */
+  off: false,
 
   init(canvas: HTMLCanvasElement): void {
     const press = (k: string, on: boolean): void => {
@@ -41,7 +44,7 @@ export const Input = {
     };
     window.addEventListener('keydown', (e) => {
       const k = KEYMAP[e.code];
-      if (!k || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!k || this.off || e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
       if (!e.repeat) press(k, true);
     });
@@ -67,6 +70,8 @@ export const Input = {
     if (!on && this.keys[k]) this.up[k] = true;
     this.keys[k] = on;
   },
+  /** Let go of everything held (a menu has opened over the game). */
+  release(): void { for (const k in this.keys) this.set(k, false); this.stick = null; },
   /** The push to move, in the eye's frame: x to its right, y away from it (each -1..1, no longer than 1 together). */
   move(out: { x: number; y: number }): void {
     let x = (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), y = (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0);

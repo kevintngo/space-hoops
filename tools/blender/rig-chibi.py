@@ -202,6 +202,14 @@ for k in Wt:
     Wt[k] = w[wid]
 tot = sum(Wt.values()); tot[tot < 1e-6] = 1
 for k in Wt: Wt[k] = Wt[k] / tot
+# which way each palm faces as it rests. A mitten is flattest across its palm; one hanging by the thigh has its palm
+# towards the body's middle (a curled hand's palm is not where its fingers point, and a pose that turns the hand
+# has to know which side is which, or every hand it asks for is turned by however far this is from straight back)
+for sd, sg in (('L', 1), ('R', -1)):
+    m = Wt['hand' + sd] > 0.5
+    n = np.linalg.svd(P[m] - P[m].mean(0), full_matrices=False)[2][2]
+    hand[sd]['palm'] = n if n[0] * sg < 0 else -n
+    print('[rig] %s palm faces %s' % (sd, np.round(n if n[0] * sg < 0 else -n, 3)))
 
 # ---- the skeleton, and the skin hung on it
 ad = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', ad); bpy.context.scene.collection.objects.link(rig)
@@ -226,7 +234,7 @@ front = P[hm & (np.abs(X) < 0.03 * H)]
 nose = front[np.argmin(front[:, 1])]
 out = {
     'height': HEIGHT, 'joints': {k: game(v) for k, v in J.items()}, 'tris': sum(len(p.vertices) - 2 for p in me.polygons),
-    'hands': {sd: {'c': game(hand[sd]['c']), 'tip': game(hand[sd]['tip'])} for sd in 'LR'},
+    'hands': {sd: {'c': game(hand[sd]['c']), 'tip': game(hand[sd]['tip']), 'palm': game(hand[sd]['palm'])} for sd in 'LR'},
     'head': {'min': game(P[hm].min(0) * np.array([1, 0, 1]) + np.array([0, P[hm][:, 1].max(), 0])), 'max': game(P[hm].max(0) * np.array([1, 0, 1]) + np.array([0, P[hm][:, 1].min(), 0])), 'nose': game(nose)},
     'toe': {sd: game(P[(X * sg > 0) & (Z < 0.1 * H)][np.argmin(P[(X * sg > 0) & (Z < 0.1 * H)][:, 1])]) for sd, sg in (('L', 1), ('R', -1))},
 }

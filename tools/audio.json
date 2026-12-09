@@ -1,0 +1,927 @@
+{
+ "note": "Prompts and choices for tools/audio.mjs. `prompts`: one candidate each (repeat a prompt for two takes of it). `dur`: seconds asked of ElevenLabs. `slice`: cut the chosen source(s) into separate takes by their onsets (else the whole clip is one take). `use`: the chosen candidates (ids from art/audio/raw/<id>/index.json), filled in after listening. `peak`/`rms`: dBFS targets the takes are normalised to. `kbps`: AAC rate for the shipped file.",
+ "sounds": {
+  "bounce": {
+   "family": "ball",
+   "dur": 6,
+   "influence": 0.6,
+   "intent": "A basketball bouncing on a steel deck painted as a court (a space-station cargo bay). Wanted: separate single bounces, soft to hard. A rubbery thump with a firm slightly metallic 'tok' on the front and a short hollow decay; no long ring. Plays on every dribble, so it must not tire the ear.",
+   "prompts": [
+    "a single basketball dribbled slowly on a hard steel floor in a large empty hangar, eight separate bounces with a clear pause between each, close mic, no voices",
+    "basketball bouncing on a painted metal deck plate, separate bounces from soft to hard with gaps, dry, close, rubbery thump with a slight hollow metallic body",
+    "indoor basketball dribble on hard floor, individual bounces spaced one second apart, punchy and clean, no squeaks, no crowd",
+    "a basketball bounced on a steel deck plate, one bounce at a time with a second of silence after each, eight bounces of varying strength, tight rubbery thump with a short dry metallic knock, no ringing, no reverb, close mic",
+    "basketball single bounces on a hard metal floor, isolated hits spaced far apart, punchy rubber thud with a firm tok, very short decay, dry studio recording",
+    "basketball single bounces on a hard metal floor, isolated hits spaced far apart, punchy rubber thud with a firm tok, very short decay, dry studio recording"
+   ],
+   "slice": {
+    "gapMs": 250,
+    "maxMs": 340,
+    "minMs": 90,
+    "thrDb": -22,
+    "riseDb": 15
+   },
+   "rms": -14,
+   "use": [
+    "bounce-5",
+    "bounce-1"
+   ],
+   "drop": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "gain": -3
+  },
+  "rim": {
+   "family": "ball",
+   "dur": 2,
+   "influence": 0.6,
+   "intent": "A basketball hitting a steel basketball rim: a hard clang with a short metallic ring that dies quickly. Not a bell, not a gong. Most shots touch the rim.",
+   "prompts": [
+    "a basketball hits the steel rim of a basketball hoop, a single hard clang with a short metallic ring, close, no crowd",
+    "basketball rim clank, ball bounces off an orange steel hoop, one sharp metallic hit that rings briefly and dies",
+    "a basketball strikes a metal hoop ring and bounces away, short bright clang, indoor, dry",
+    "basketball rim clank, ball bounces off an orange steel hoop, one sharp metallic hit that rings briefly and dies",
+    "basketball rim clank, ball bounces off an orange steel hoop, one sharp metallic hit that rings briefly and dies"
+   ],
+   "rms": -16,
+   "use": [
+    "rim-5",
+    "rim-2"
+   ],
+   "maxS": 0.9
+  },
+  "board": {
+   "family": "ball",
+   "dur": 1.5,
+   "influence": 0.6,
+   "intent": "A basketball hitting a hard enamel-faced backboard: a flat solid 'thwack' with a small panel shiver. For bank shots.",
+   "prompts": [
+    "a basketball smacks against a hard backboard panel, single flat solid thwack with a little rattle of the frame, close",
+    "basketball hitting a solid backboard, one punchy slap with a short vibration of the panel, indoor, dry",
+    "ball bank shot off a hard glass backboard, one firm thump, no crowd",
+    "a basketball smacks against a hard backboard panel, single flat solid thwack with a little rattle of the frame, close",
+    "a basketball smacks against a hard backboard panel, single flat solid thwack with a little rattle of the frame, close"
+   ],
+   "rms": -15,
+   "use": [
+    "board-4",
+    "board-1"
+   ],
+   "maxS": 0.5
+  },
+  "rail": {
+   "family": "ball",
+   "dur": 2,
+   "influence": 0.6,
+   "intent": "A basketball hitting a steel guard rail / fence pipe: a hollow pipe 'bonk' with a light rattle of the fixings.",
+   "prompts": [
+    "a rubber ball hits a hollow steel guard rail, a single hollow metallic bonk with a light rattle of loose fixings",
+    "a basketball bounces off a metal pipe railing, one ringing hollow clonk, short",
+    "ball thrown against a steel fence railing in a hangar, one dull metallic bong and a brief rattle",
+    "a basketball bounces off a metal pipe railing, one ringing hollow clonk, short",
+    "a basketball bounces off a metal pipe railing, one ringing hollow clonk, short"
+   ],
+   "rms": -16,
+   "use": [
+    "rail-4",
+    "rail-2"
+   ],
+   "maxS": 0.7
+  },
+  "field": {
+   "family": "ball",
+   "dur": 1.5,
+   "influence": 0.55,
+   "intent": "A basketball bouncing off a sci-fi force-field pane: a soft electric 'fwump', a low energy thud with a fizzing, rippling shimmer. Not a laser, not a gunshot.",
+   "prompts": [
+    "a ball bounces off a sci-fi energy force field, a soft deep electric thump with a fizzing rippling shimmer that fades quickly",
+    "sci-fi energy shield impact, gentle low whump with crackling electric ripple, short",
+    "an object hits a humming force field barrier, soft resonant energy pulse with a brief electric sizzle",
+    "an object hits a humming force field barrier, soft resonant energy pulse with a brief electric sizzle",
+    "an object hits a humming force field barrier, soft resonant energy pulse with a brief electric sizzle"
+   ],
+   "rms": -17,
+   "use": [
+    "field-3"
+   ],
+   "maxS": 0.75
+  },
+  "thud": {
+   "family": "ball",
+   "dur": 1,
+   "influence": 0.6,
+   "intent": "A basketball hitting a cargo crate: a dull dead thump on a crate.",
+   "prompts": [
+    "a basketball hits the side of a heavy plastic cargo crate, one dull dead thump",
+    "a ball thumps against a large metal cargo container, single dull hollow thud",
+    "a basketball hits the side of a heavy plastic cargo crate, one dull dead thump",
+    "a basketball hits the side of a heavy plastic cargo crate, one dull dead thump"
+   ],
+   "rms": -16,
+   "use": [
+    "thud-1"
+   ],
+   "maxS": 0.35
+  },
+  "swish": {
+   "family": "net",
+   "dur": 1.5,
+   "influence": 0.6,
+   "intent": "A basketball dropping cleanly through a CHAIN net (metal links, not nylon): a quick bright tight jangle of chain links, satisfying. The payoff of a clean make.",
+   "prompts": [
+    "a basketball drops cleanly through a metal chain basketball net, a quick bright jangle of chain links, close, outdoor court feel, no crowd",
+    "basketball swish through a steel chain net, short crisp metallic chain rattle that settles quickly",
+    "ball falls through a chain link hoop net, bright jingling chain swish, short",
+    "a basketball drops cleanly through a metal chain basketball net, a quick bright jangle of chain links, close, outdoor court feel, no crowd",
+    "a basketball drops cleanly through a metal chain basketball net, a quick bright jangle of chain links, close, outdoor court feel, no crowd"
+   ],
+   "rms": -17,
+   "maxS": 0.45,
+   "use": [],
+   "gain": -4,
+   "lp": 5000,
+   "tail": 0.5,
+   "lpN": 2,
+   "note": "retired: its airy swish was the spray heard on every basket; a made basket is now drop"
+  },
+  "swish_rattle": {
+   "family": "net",
+   "dur": 2,
+   "influence": 0.6,
+   "intent": "A basketball going through a chain net after touching the rim: rougher, more chain links clattering and settling.",
+   "prompts": [
+    "basketball rolls on the rim then drops through a metal chain net, the chains clatter and rattle and settle",
+    "a ball hits the rim and falls through a heavy chain net, rough jangling chain rattle shaking for a second",
+    "a basketball rattles in and drops through a heavy steel chain basketball net, the chain links clatter and jingle then settle, no rim clang, close, dry"
+   ],
+   "rms": -17,
+   "maxS": 0.35,
+   "use": [],
+   "lp": 4000,
+   "tail": 0.5,
+   "gain": -8,
+   "lpN": 2,
+   "note": "retired: its airy swish was the spray heard on every basket; a made basket is now drop"
+  },
+  "chain": {
+   "family": "net",
+   "dur": 4,
+   "influence": 0.5,
+   "intent": "Individual small metal chain links knocking against each other: tiny metallic ticks. Cut into short grains and played many times a second while the net swings.",
+   "prompts": [
+    "a hanging metal chain swaying gently, small separate chain link clinks and ticks with pauses between them, close and quiet",
+    "small steel chain links tapping together lightly, sparse individual metallic ticks"
+   ],
+   "slice": {
+    "gapMs": 40,
+    "maxMs": 90,
+    "minMs": 15,
+    "thrDb": -28
+   },
+   "rms": -20,
+   "use": [],
+   "drop": [
+    3,
+    5
+   ],
+   "lp": 2200,
+   "gain": -10,
+   "note": "retired: heard as a hiss or a chain jangle under everything",
+   "lpN": 3
+  },
+  "dunk": {
+   "family": "body",
+   "dur": 2,
+   "influence": 0.6,
+   "intent": "A two-hand slam dunk on a breakaway rim: the ball punched through, the rim pulled down then snapping back on its spring with a metallic thunk-twang, chain net rattle. Big but short.",
+   "prompts": [
+    "slam dunk on a basketball hoop with a breakaway spring rim, heavy metallic rim slam and spring twang, chain net rattle, no crowd",
+    "powerful basketball dunk, hands hit the steel rim hard, spring-loaded rim snaps back with a metallic clunk and shudder",
+    "basketball slam dunk impact, rim bending and springing back, loud metal clang and rattle, short, indoor, no voices",
+    "slam dunk on a basketball hoop with a breakaway spring rim, heavy metallic rim slam and spring twang, chain net rattle, no crowd",
+    "slam dunk on a basketball hoop with a breakaway spring rim, heavy metallic rim slam and spring twang, chain net rattle, no crowd"
+   ],
+   "rms": -13,
+   "maxS": 1.2,
+   "use": [],
+   "gain": 1,
+   "note": "retired: the slam is now slam + zap (+ a sub thump), sounded by the effect itself"
+  },
+  "squeak": {
+   "family": "body",
+   "dur": 5,
+   "influence": 0.6,
+   "intent": "Basketball sneaker squeaks on a polished court: crisp rubber chirps, varied pitch and shape, short; never a long whine. Cut into separate takes; one plays on every cut and crossover.",
+   "prompts": [
+    "basketball sneakers squeaking on a polished hardwood court, six separate short sharp squeaks with pauses between them, no crowd, no voices",
+    "short rubber shoe squeaks on an indoor court during quick direction changes, separate chirps, close",
+    "sneaker squeak, single quick chirps of rubber soles on a glossy gym floor, several, spaced apart",
+    "sneaker squeak, single quick chirps of rubber soles on a glossy gym floor, several, spaced apart"
+   ],
+   "slice": {
+    "gapMs": 90,
+    "maxMs": 320,
+    "minMs": 60,
+    "thrDb": -28
+   },
+   "rms": -18,
+   "use": [
+    "squeak-3",
+    "squeak-4"
+   ],
+   "drop": [
+    4,
+    5,
+    7,
+    8,
+    9,
+    11,
+    12,
+    13,
+    16,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "gain": -10,
+   "lp": 4500
+  },
+  "step": {
+   "family": "body",
+   "dur": 5,
+   "influence": 0.55,
+   "intent": "Light sneaker footsteps on a steel deck: soft rubber pats with a faint hollow deck. Very quiet; plays on every stride.",
+   "prompts": [
+    "light footsteps in basketball sneakers jogging on a metal deck floor, soft rubber steps, close, no squeaks, no voices",
+    "sneaker footsteps walking quickly on a steel floor plate in an empty hangar, separate soft steps",
+    "soft rubber shoe footsteps on hard floor, light running steps, dry",
+    "soft sneaker footsteps walking slowly on a hollow steel deck plate, single quiet steps spaced well apart, rubber soles, no squeaks, no reverb, close mic",
+    "quiet light footsteps of rubber basketball shoes on a metal floor, separate soft pats with gaps, dry, no squeaks"
+   ],
+   "slice": {
+    "gapMs": 80,
+    "maxMs": 150,
+    "minMs": 40,
+    "thrDb": -26
+   },
+   "rms": -20,
+   "use": [
+    "step-4"
+   ],
+   "drop": [
+    1,
+    2,
+    5,
+    6,
+    8,
+    9,
+    10,
+    12,
+    13,
+    16
+   ],
+   "gain": 0
+  },
+  "jump": {
+   "family": "body",
+   "dur": 1,
+   "influence": 0.5,
+   "intent": "The push-off for a jump: a quick sneaker scuff and a little cloth movement. Short.",
+   "prompts": [
+    "a basketball player pushes off to jump, quick sneaker scuff on a hard floor and a flutter of clothing, short",
+    "sneaker jump takeoff, sharp rubber scuff and cloth whoosh, close",
+    "crisp rubber sneaker scuff on a metal floor as a light basketball player springs up into a jump, quick, with a small cloth flutter, dry, close"
+   ],
+   "rms": -20,
+   "maxS": 0.3,
+   "use": [
+    "jump-3"
+   ],
+   "gain": 3
+  },
+  "catch": {
+   "family": "body",
+   "dur": 0.8,
+   "influence": 0.6,
+   "intent": "A basketball caught in two hands: a clean leather-and-skin slap, short.",
+   "prompts": [
+    "a basketball caught firmly with two hands, one clean leather slap, close, dry",
+    "catching a basketball pass, short sharp slap of the ball into the palms",
+    "basketball catch, hands grabbing a leather ball, quick and crisp",
+    "catching a basketball pass, short sharp slap of the ball into the palms",
+    "catching a basketball pass, short sharp slap of the ball into the palms"
+   ],
+   "rms": -17,
+   "maxS": 0.25,
+   "use": [
+    "catch-4",
+    "catch-5",
+    "catch-2"
+   ],
+   "gain": 2
+  },
+  "whoosh": {
+   "family": "body",
+   "dur": 0.8,
+   "influence": 0.55,
+   "intent": "The shot release: the ball leaving the hands spinning, a short airy whoosh with a soft finger flick. Not a sword swing.",
+   "prompts": [
+    "a basketball released from the fingertips with backspin, short soft airy whoosh, close",
+    "quick soft whoosh of a ball thrown upward, gentle air movement, short",
+    "basketball shot release, subtle swish of air and a soft flick of fingers on leather",
+    "a basketball released from the fingertips with backspin, short soft airy whoosh, close",
+    "a basketball released from the fingertips with backspin, short soft airy whoosh, close"
+   ],
+   "rms": -22,
+   "maxS": 0.45,
+   "use": [],
+   "note": "retired: heard as a hiss or a chain jangle under everything"
+  },
+  "charge": {
+   "family": "gauge",
+   "dur": 1.5,
+   "influence": 0.6,
+   "intent": "A shot gauge filling while the shot is held (about 1.2 s, may be cut short): a soft rising glassy tone or shimmer, quiet. Game UI, must not fight the ball sounds.",
+   "prompts": [
+    "soft rising glassy synth shimmer, a gentle upward sweep lasting one second, game power meter charging, clean, no beeps",
+    "a smooth rising tone, soft and airy, like a gauge filling up in a video game, subtle",
+    "gentle rising chime swell, glassy and quiet, building tension for one second"
+   ],
+   "rms": -24,
+   "maxS": 1.3,
+   "use": [
+    "charge-3"
+   ],
+   "gain": 4
+  },
+  "release": {
+   "family": "gauge",
+   "dur": 0.5,
+   "influence": 0.6,
+   "intent": "Letting go of a shot inside the good window: a soft positive tick, tiny.",
+   "prompts": [
+    "a soft positive UI tick, short glassy click, video game",
+    "a tiny gentle bell-like tick, single, short"
+   ],
+   "rms": -22,
+   "maxS": 0.25,
+   "use": [
+    "release-2"
+   ]
+  },
+  "perfect": {
+   "family": "gauge",
+   "dur": 0.8,
+   "influence": 0.6,
+   "intent": "A perfectly timed shot release: a bright sparkly two-note glint, a reward without fanfare. Short.",
+   "prompts": [
+    "a bright sparkly two-note chime, short magical glint, video game perfect timing reward, clean",
+    "quick shimmering ding with sparkle, crystal bright, short and satisfying",
+    "a soft bright two tone bell glint with a sparkle tail, short"
+   ],
+   "rms": -20,
+   "maxS": 0.7,
+   "use": [
+    "perfect-3"
+   ]
+  },
+  "ignite": {
+   "family": "fire",
+   "dur": 1,
+   "influence": 0.6,
+   "intent": "A ball bursting into flame: a 'whoomph', air sucked in and lit, warm. Not a gas cooker click.",
+   "prompts": [
+    "a fireball igniting, a sudden whoomph of flame bursting alight, warm and punchy, short",
+    "flames whoosh to life around an object, quick burst of fire ignition, no click",
+    "a torch flaring up suddenly, deep whoosh of fire catching, short"
+   ],
+   "rms": -15,
+   "maxS": 0.9,
+   "use": [
+    "ignite-1"
+   ]
+  },
+  "roar": {
+   "family": "fire",
+   "dur": 4,
+   "influence": 0.5,
+   "loop": true,
+   "intent": "A burning ball flying through the air: a soft rushing fire roar, steady, seamless loop, no crackle peaks that repeat obviously.",
+   "prompts": [
+    "a steady soft roar of a ball of fire rushing through the air, continuous flame whoosh, even, no crackles",
+    "continuous fire burning loop, steady rushing flame roar, smooth",
+    "steady soft rushing roar of a fireball flying, smooth continuous flame whoosh, no crackles, no pops, even level, warm"
+   ],
+   "rms": -20,
+   "use": [
+    "roar-2"
+   ],
+   "gain": -6
+  },
+  "boom": {
+   "family": "fire",
+   "dur": 2,
+   "influence": 0.6,
+   "intent": "A flaming basketball exploding through the hoop: the biggest sound in the game. A rush into a warm, deep fire burst, a short ember crackle. Big but not harsh: not a bomb, not a gunshot.",
+   "prompts": [
+    "a fireball bursts with a deep punchy explosion and a fiery whoosh, crackling embers falling, short, video game",
+    "fiery magical explosion, punchy low boom with flame whoosh and sparkling crackle tail, about one second",
+    "a ball of fire explodes, warm deep thump and burst of flames, brief crackles, not a bomb",
+    "a fireball whooshes in and bursts into a big warm deep fire explosion, rolling flame, short crackle of embers, soft not sharp, not a gunshot",
+    "a rush of flame and a deep warm whump as a fireball erupts, low rumble, a few soft crackles, brief, no debris",
+    "a fireball whooshes in and bursts into a big warm deep fire explosion, rolling flame, short crackle of embers, soft not sharp, not a gunshot",
+    "whoosh into a big soft fire burst, deep warm boom of flames igniting, short ember crackle tail, video game",
+    "a rush of flame and a deep warm whump as a fireball erupts, low rumble, a few soft crackles, brief, no debris"
+   ],
+   "rms": -11,
+   "maxS": 1.4,
+   "use": [
+    {
+     "name": "boom-7",
+     "from": 0.33
+    },
+    {
+     "name": "boom-6",
+     "from": 0.52
+    }
+   ],
+   "gain": 0
+  },
+  "fizzle": {
+   "family": "fire",
+   "dur": 1,
+   "influence": 0.6,
+   "intent": "A burning ball that misses goes out: a hiss of steam as if dunked in water, falling away.",
+   "prompts": [
+    "a flame being extinguished, short hiss of steam falling away to nothing",
+    "hot fire doused, quick sizzle and steam hiss fading out"
+   ],
+   "rms": -20,
+   "maxS": 0.4,
+   "use": [
+    "fizzle-1"
+   ],
+   "tail": 0.6,
+   "lp": 3500
+  },
+  "score": {
+   "family": "sting",
+   "dur": 1.5,
+   "influence": 0.6,
+   "intent": "A basket counts: a short warm synth / electric-piano chord flourish, positive, laid back; lo-fi night-time world. About one second.",
+   "prompts": [
+    "short warm electric piano chord flourish, positive and mellow, lo-fi, one second, video game score jingle",
+    "a quick mellow synth chord stab rising, warm and soft, game point scored, short",
+    "short soft jazzy keyboard arpeggio up, warm and happy, one second"
+   ],
+   "rms": -18,
+   "maxS": 1.4,
+   "use": [
+    "score-2"
+   ]
+  },
+  "gamepoint": {
+   "family": "sting",
+   "dur": 1.5,
+   "influence": 0.6,
+   "intent": "The next basket wins: a two-note rising synth pulse, tension without alarm, warm, short.",
+   "prompts": [
+    "two-note rising synth pulse, soft tension, warm, video game cue, short, no alarm",
+    "a mellow rising two tone synth motif, anticipation, short"
+   ],
+   "rms": -18,
+   "maxS": 1.6,
+   "use": [
+    "gamepoint-1"
+   ]
+  },
+  "win": {
+   "family": "sting",
+   "dur": 3,
+   "influence": 0.6,
+   "intent": "The game is won: warm, satisfying, a little triumphant, still mellow; lo-fi synth and keys, no stadium horns, no voices. 2-3 s.",
+   "prompts": [
+    "short warm victory jingle on electric piano and soft synth pads, mellow and satisfying, lo-fi, three seconds, no horns, no voices",
+    "a gentle triumphant synth chord progression resolving upward, warm and chill, short game win music"
+   ],
+   "rms": -17,
+   "maxS": 3,
+   "use": [
+    "win-2"
+   ]
+  },
+  "loss": {
+   "family": "sting",
+   "dur": 2.5,
+   "influence": 0.6,
+   "intent": "The game is lost: soft descending phrase, gentle, not mocking, not a sad trombone. 1.5-2.5 s.",
+   "prompts": [
+    "short soft descending electric piano phrase, gentle and calm, game over, lo-fi, not comical",
+    "a mellow falling synth chord, wistful and soft, short game loss cue"
+   ],
+   "rms": -19,
+   "maxS": 2.5,
+   "use": [
+    "loss-1"
+   ]
+  },
+  "ui_move": {
+   "family": "ui",
+   "dur": 0.5,
+   "influence": 0.65,
+   "intent": "Menu cursor moves: a tiny soft glassy tick. Plays very often; must never tire.",
+   "prompts": [
+    "tiny soft glassy UI tick, very short, subtle menu navigation sound",
+    "a very short soft click, clean and quiet, user interface hover"
+   ],
+   "rms": -26,
+   "maxS": 0.08,
+   "use": [
+    "ui_move-1"
+   ],
+   "gain": 5
+  },
+  "ui_confirm": {
+   "family": "ui",
+   "dur": 0.5,
+   "influence": 0.65,
+   "intent": "Menu select: a soft two-step up blip.",
+   "prompts": [
+    "soft two-note rising UI blip, clean, short, menu confirm",
+    "a gentle short positive confirm chime, video game menu select"
+   ],
+   "rms": -24,
+   "maxS": 0.25,
+   "use": [
+    "ui_confirm-2"
+   ]
+  },
+  "ui_back": {
+   "family": "ui",
+   "dur": 0.5,
+   "influence": 0.65,
+   "intent": "Menu back / close: a soft step-down blip.",
+   "prompts": [
+    "soft two-note falling UI blip, clean, short, menu back",
+    "a gentle short descending click tone, video game menu cancel"
+   ],
+   "rms": -24,
+   "maxS": 0.25,
+   "use": [
+    "ui_back-1"
+   ]
+  },
+  "ui_pause": {
+   "family": "ui",
+   "dur": 0.7,
+   "influence": 0.6,
+   "intent": "The game pauses: a muted 'thup' with a short filtered sweep down.",
+   "prompts": [
+    "muted soft thump with a short low-pass filter sweep down, video game pause sound",
+    "soft deep whoosh down and muffled thud, game paused, short"
+   ],
+   "rms": -22,
+   "maxS": 0.45,
+   "use": [
+    "ui_pause-1"
+   ]
+  },
+  "room": {
+   "family": "room",
+   "dur": 22,
+   "influence": 0.5,
+   "loop": true,
+   "intent": "Room tone of an empty cargo bay on a space station, seamless loop: air handling, a low station hum, faint ventilation hiss, an occasional distant metallic clunk deep in the structure. No voices, no beeps, no music. Felt more than heard.",
+   "prompts": [
+    "quiet room tone of an empty spaceship cargo bay, steady air handling, low hum of machinery, faint ventilation hiss, an occasional distant soft metallic clunk, no voices, no beeps, no music",
+    "ambience of a large empty industrial hangar on a space station, gentle air conditioning drone and deep electrical hum, rare far-off metal creak, calm"
+   ],
+   "kbps": 32,
+   "rms": -28,
+   "use": [],
+   "gain": -6,
+   "note": "retired: heard as a hiss or a chain jangle under everything"
+  },
+  "mech_step": {
+   "family": "mech",
+   "dur": 6,
+   "influence": 0.6,
+   "intent": "Footsteps of a small servo-assisted mech (armoured, about human size, athletic): metal foot on a steel deck, a short servo whirr, a hydraulic tick. Heavier than a person, but not a giant robot stomp. Separate steps.",
+   "prompts": [
+    "footsteps of a small armored robot walking on a steel deck, metal feet with a short servo whirr and hydraulic tick on each step, separate steps, not giant",
+    "mechanical exoskeleton footsteps on a metal floor, each step a solid clank with a quick motor whine, spaced apart",
+    "light robot footsteps, metal boots on steel plate with soft servo motor sounds, several separate steps"
+   ],
+   "slice": {
+    "gapMs": 150,
+    "maxMs": 380,
+    "minMs": 100,
+    "thrDb": -26
+   },
+   "rms": -17,
+   "use": [
+    "mech_step-1"
+   ],
+   "drop": [
+    5,
+    6,
+    7,
+    10,
+    12
+   ],
+   "gain": -14,
+   "lp": 2500
+  },
+  "mech_ack": {
+   "family": "mech",
+   "dur": 0.6,
+   "influence": 0.6,
+   "intent": "A mech's 'acknowledge' chirp: short synthetic two-tone chirp, friendly-neutral, robot but not cartoon.",
+   "prompts": [
+    "short synthetic two-tone robot chirp, acknowledge signal, friendly, clean, not cartoonish",
+    "a small robot beeps twice quickly in acknowledgement, soft electronic chirp"
+   ],
+   "rms": -20,
+   "maxS": 0.45,
+   "use": [
+    "mech_ack-2"
+   ],
+   "gain": -2
+  },
+  "steal": {
+   "family": "body",
+   "dur": 1,
+   "influence": 0.6,
+   "maxS": 0.35,
+   "rms": -17,
+   "intent": "A defender pokes the ball away and snatches it: a quick hand slap on a leather ball and a short swipe of air. Short, crisp.",
+   "prompts": [
+    "a quick hand slap on a basketball as it is stolen, crisp leather smack with a short swipe of air, close, dry",
+    "basketball steal, a fast swipe and a sharp slap of a hand on the ball, short",
+    "a quick hand slap on a basketball as it is stolen, crisp leather smack with a short swipe of air, close, dry",
+    "a quick hand slap on a basketball as it is stolen, crisp leather smack with a short swipe of air, close, dry"
+   ],
+   "use": [
+    "steal-3",
+    "steal-1"
+   ],
+   "gain": 2
+  },
+  "block": {
+   "family": "body",
+   "dur": 1,
+   "influence": 0.6,
+   "maxS": 0.45,
+   "rms": -14,
+   "intent": "A shot is blocked: a satisfying hard swat, a palm smacking a basketball away in the air. Punchy, short, no crowd.",
+   "prompts": [
+    "a hard swat of a palm smacking a basketball away mid air, punchy satisfying slap with a little air whoosh, close, dry, no crowd",
+    "basketball block, a loud solid hand smack on a leather ball, short and punchy",
+    "basketball block, a loud solid hand smack on a leather ball, short and punchy",
+    "basketball block, a loud solid hand smack on a leather ball, short and punchy"
+   ],
+   "use": [
+    "block-2",
+    "block-4"
+   ],
+   "gain": 3
+  },
+  "out": {
+   "family": "sting",
+   "dur": 1,
+   "influence": 0.6,
+   "maxS": 0.6,
+   "rms": -22,
+   "intent": "A turnover / ball out of bounds: a soft muted low two-note downward blip, a gentle signal, not a buzzer, not a whistle.",
+   "prompts": [
+    "soft muted low two-note downward synth blip, gentle game turnover signal, not a buzzer, not a whistle, short",
+    "a short soft descending electronic thud tone, calm, game possession change"
+   ],
+   "use": [
+    "out-1"
+   ],
+   "gain": 4
+  },
+  "clock": {
+   "family": "ui",
+   "dur": 0.5,
+   "influence": 0.65,
+   "maxS": 0.12,
+   "rms": -24,
+   "intent": "Shot clock: a soft clock tick for each of the last five seconds, quiet, wooden or glassy, not an alarm.",
+   "prompts": [
+    "a single soft clock tick, short dry woody click, quiet",
+    "one soft muted electronic tick, like a gentle countdown timer, very short"
+   ],
+   "use": [
+    "clock-2"
+   ],
+   "gain": 10
+  },
+  "cine_intro": {
+   "family": "cine",
+   "dur": 6.5,
+   "influence": 0.55,
+   "maxS": 6.5,
+   "tail": 0.15,
+   "rms": -22,
+   "intent": "Under a 6-second intro cut scene of a game set in a quiet space-station cargo bay at night: a soft, warm, airy swell or riser that builds gently and resolves (not a trailer braam, not a whoosh, no drums, no voices), ending as the player takes control.",
+   "prompts": [
+    "soft warm airy synth swell rising gently over six seconds, spacious, calm, a quiet space station at night, resolving softly at the end, no drums, no voices, not a trailer braam",
+    "gentle cinematic riser, airy pad and soft shimmer building slowly for six seconds then settling, warm and calm, no impact, no voices"
+   ],
+   "use": [
+    "cine_intro-1"
+   ],
+   "compose": {
+    "note": "intro 5.9 s: 0-2.3 a soft low swell, cut dead at the hard cut (2.3); 2.3-3.8 left clear for the game's own net swish (about 2.7); 3.8-5.9 a gentle resolve as control arrives",
+    "long": 5.9,
+    "layers": [
+     {
+      "src": "cine_intro-1",
+      "from": 0,
+      "to": 2.32,
+      "at": 0,
+      "db": -3,
+      "fin": 1.4,
+      "fout": 0.025,
+      "lp": 2500
+     },
+     {
+      "src": "cine_intro-1",
+      "from": 2.6,
+      "to": 4.7,
+      "at": 3.8,
+      "db": -4,
+      "fin": 0.6,
+      "fout": 0.5
+     }
+    ]
+   }
+  },
+  "cine_challenge": {
+   "family": "cine",
+   "dur": 4,
+   "influence": 0.6,
+   "maxS": 4,
+   "tail": 0.2,
+   "rms": -17,
+   "intent": "A one-on-one basketball face-off cut scene, about 4 seconds: a short tense build (low pulse, rising tension) and then one clean punchy hit at the end. Cool and confident, not horror, not a trailer cliche.",
+   "prompts": [
+    "short tense build of a low synth pulse and rising tension for three seconds ending in one clean punchy hit, cool and confident, sports face-off, no voices",
+    "rising tension riser with a ticking low pulse that ends with a single tight deep impact hit, four seconds, modern and clean"
+   ],
+   "use": [
+    "cine_challenge-1"
+   ],
+   "compose": {
+    "note": "challenge 3.8 s: 0-1.15 a whoosh braking on Rook; 1.2 one clean hit with a digital crackle (the visor); 2.2-3.8 a held low pulse; dead stop at 3.8",
+    "long": 3.8,
+    "layers": [
+     {
+      "src": "cine_whoosh-2",
+      "from": 0,
+      "to": 1.2,
+      "at": 0.5,
+      "db": -4,
+      "fin": 0.2,
+      "fout": 0.08
+     },
+     {
+      "src": "cine_challenge-1",
+      "from": 0,
+      "to": 0.7,
+      "at": 1.18,
+      "db": 0,
+      "fin": 0.003,
+      "fout": 0.25
+     },
+     {
+      "src": "field-3",
+      "from": 0,
+      "to": 0.35,
+      "at": 1.2,
+      "db": -10,
+      "fin": 0.003,
+      "fout": 0.12,
+      "lp": 5000
+     },
+     {
+      "src": "cine_challenge-1",
+      "from": 0.5,
+      "to": 2.3,
+      "at": 2.2,
+      "db": -5,
+      "fin": 0.25,
+      "fout": 0.02,
+      "lp": 500
+     }
+    ]
+   }
+  },
+  "cine_whoosh": {
+   "family": "cine",
+   "dur": 1.2,
+   "influence": 0.6,
+   "maxS": 1.1,
+   "rms": -20,
+   "intent": "A fast camera move in a cut scene: a smooth soft cinematic whoosh, airy, not a sword swing, not harsh.",
+   "prompts": [
+    "smooth soft cinematic camera whoosh pass by, airy and clean, short, not harsh",
+    "a fast gentle air swoosh for a camera move, soft and smooth, one second"
+   ],
+   "use": [
+    "cine_whoosh-2"
+   ]
+  },
+  "slam": {
+   "family": "dunk",
+   "dur": 1.5,
+   "influence": 0.6,
+   "intent": "The slam itself: two hands slapping a steel rim, the rim and its chain net rattling, and a heavy low thump of the backboard and the steel pole shuddering. Weight first, short tail.",
+   "prompts": [
+    "two-hand slam dunk, hands smack a steel basketball rim, heavy deep thump of the backboard and steel pole shuddering, chain net rattling, no crowd, no voices",
+    "powerful basketball dunk impact, deep heavy boom of the backboard and stanchion, steel rim clang, chain net jangling, short, indoor",
+    "massive slam dunk, low heavy thud and metal shudder of the basketball hoop, rim rattle and chain net shake, no crowd",
+    "two-hand slam dunk, hands smack a steel basketball rim, heavy deep thump of the backboard and steel pole shuddering, chain net rattling, no crowd, no voices",
+    "powerful basketball dunk impact, deep heavy boom of the backboard and stanchion, steel rim clang, chain net jangling, short, indoor",
+    "huge thunderous slam dunk impact, a massive deep sub-bass boom as a steel basketball backboard and pole shake violently, heavy metal rim clang, chain net rattle, cinematic weight, short",
+    "enormous heavy two-hand slam on a steel hoop, deep chest-thumping low impact, the whole steel structure shuddering and groaning, rim clank and chains shaking, no crowd",
+    "huge thunderous slam dunk impact, a massive deep sub-bass boom as a steel basketball backboard and pole shake violently, heavy metal rim clang, chain net rattle, cinematic weight, short",
+    "enormous heavy two-hand slam on a steel hoop, deep chest-thumping low impact, the whole steel structure shuddering and groaning, rim clank and chains shaking, no crowd"
+   ],
+   "rms": -12,
+   "maxS": 1.1,
+   "tail": 0.35,
+   "use": [
+    {
+     "name": "slam-8",
+     "from": 0.03
+    }
+   ]
+  },
+  "zap": {
+   "family": "dunk",
+   "dur": 1,
+   "influence": 0.6,
+   "intent": "The lightning striking the rim on the slam: one sharp close electric crack, then a short crackling sizzle that dies within half a second. Not thunder.",
+   "prompts": [
+    "a single close lightning strike crack, sharp electric snap followed by a short crackling sizzle that dies quickly, no thunder rumble",
+    "sharp electric arc discharge crack, a bright zap and brief crackle of electricity, short",
+    "powerful electric spark crack, a lightning bolt hitting metal, snapping zap with fizzing sizzle tail, under one second",
+    "a single close lightning strike crack, sharp electric snap followed by a short crackling sizzle that dies quickly, no thunder rumble",
+    "sharp electric arc discharge crack, a bright zap and brief crackle of electricity, short",
+    "a fierce high-voltage lightning bolt hitting steel, a deep sharp thunderclap crack right up close, crisp short electric arcing after it, no rain, no rumble, not static noise",
+    "a massive electric arc striking a metal hoop, heavy snapping crack with weight, a few crisp sparks crackling briefly, short",
+    "a fierce high-voltage lightning bolt hitting steel, a deep sharp thunderclap crack right up close, crisp short electric arcing after it, no rain, no rumble, not static noise",
+    "a massive electric arc striking a metal hoop, heavy snapping crack with weight, a few crisp sparks crackling briefly, short"
+   ],
+   "rms": -14,
+   "maxS": 0.45,
+   "tail": 0.6,
+   "use": [
+    "zap-6"
+   ],
+   "lp": 6500,
+   "gain": -2
+  },
+  "drop": {
+   "family": "net",
+   "dur": 0.5,
+   "influence": 0.7,
+   "intent": "A made basket: the ball dropping through a net, heard as a short, soft, dark thup of the net catching it. No swish, no airy hiss, no spray: most of it below 2 kHz, about a tenth of a second.",
+   "prompts": [
+    "a basketball dropping through a net, a soft dull short thud of the net catching the ball, no swish, no hiss, close",
+    "soft muffled thump of a ball falling through a rope net, very short, dark, no air noise",
+    "a ball dropping into a net, quiet soft low thup, short and dry, no rattle, no hiss",
+    "a basketball dropping through a net, a soft dull short thud of the net catching the ball, no swish, no hiss, close",
+    "soft muffled thump of a ball falling through a rope net, very short, dark, no air noise",
+    "a ball dropping into a net, quiet soft low thup, short and dry, no rattle, no hiss"
+   ],
+   "rms": -18,
+   "maxS": 0.15,
+   "tail": 0.4,
+   "lp": 2000,
+   "lpN": 2,
+   "use": [
+    "drop-5",
+    "drop-6"
+   ],
+   "gain": 2
+  }
+ },
+ "music": {
+  "intent": "A looping instrumental for play in an arcade one-on-one basketball game inside a space-station cargo bay at night. Laid back and head-nodding (85-95 BPM), warm round bass, soft dusty drums, airy synth pads, a station-at-night feeling. No vocals, no busy lead in 1-4 kHz, nothing that demands attention: fitting but not overly distracting.",
+  "prompts": [
+   "Instrumental lo-fi hip hop groove at 90 BPM for a calm night-time video game level. Warm round sub bass, soft dusty boom-bap drums with a gentle swing, airy analog synth pads and a few distant soft electric piano chords, spacious and floating, a feeling of a quiet space station at night. No vocals, no lead melody, no solos, steady and unobtrusive the whole way through, no intro build, no ending fade."
+  ],
+  "ms": 120000,
+  "gain": -17
+ }
+}

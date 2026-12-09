@@ -2,7 +2,7 @@
   "name": "sundown-hoops",
   "private": true,
   "version": "0.1.0",
-  "description": "Sundown Hoops. One-on-one streetball on a neighbourhood half court at the end of the day.",
+  "description": "Space Hoops. One-on-one chibi basketball on a half court in the cargo bay of a space station.",
   "type": "module",
   "scripts": {
     "dev": "vite",

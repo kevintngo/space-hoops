@@ -99,7 +99,6 @@ export const Ball = {
     if (!this.through && y0 > rimY && p.y <= rimY && v.y < 0 && off < hole - 0.01) {
       this.through = true;
       this.onThrough(!this.struck);
-      Court.kickNet(v.x * 0.5, 2.6, v.z * 0.5, 1.4);
     }
     // in the net, which drags on it
     if (off < hole && p.y < rimY && p.y > rimY - Court.dims.net.len - r * 0.4) {

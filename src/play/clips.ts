@@ -76,6 +76,24 @@ export class Clip {
     return out;
   }
 
+  /** Make a run the same on both feet: each moment is averaged with the mirror of the moment half a stride on. A
+   *  recorded runner favours a side (the sprinter's trunk leans 11 degrees to his left all the way round, the jogger's
+   *  hips sit turned and tipped); on a body whose head is a third of him that reads as a limp and a wobble. What
+   *  swings from side to side once a stride (the hips' and shoulders' turn, the arms) is kept whole; what does not
+   *  belong to either foot is taken out. */
+  even(): this {
+    if (!this.loop) return this;
+    const n = this.n, a = new Moment(), b = new Moment(), v = {} as Record<Vec | 'toeL' | 'toeR', Float32Array>;
+    for (const k of [...VECS, 'toeL', 'toeR'] as const) v[k] = new Float32Array(this.v[k].length);
+    for (let i = 0; i < n; i++) {
+      this.at(a, i); this.at(b, i + n / 2).mirror();
+      for (const k of VECS) { const p = a[k].add(b[k]).multiplyScalar(0.5); v[k][i * 3] = p.x; v[k][i * 3 + 1] = p.y; v[k][i * 3 + 2] = p.z; }
+      v.toeL[i] = (a.toeL + b.toeL) / 2; v.toeR[i] = (a.toeR + b.toeR) / 2;
+    }
+    this.v = v;
+    return this;
+  }
+
   /** The frame for the `count`-th time round a counted move, `phase` (0..1) of the way from one beat to the next. */
   beat(count: number, phase: number): number {
     const b = this.beats, k = ((count % b.length) + b.length) % b.length, from = b[k], to = k + 1 < b.length ? b[k + 1] : this.n;
@@ -92,8 +110,8 @@ export const Clips = {
   load(): Promise<void> {
     return (this.loading ??= fetch('assets/cast/clips.json').then((r) => r.json() as Promise<Record<string, ClipFile>>).then((all) => {
       const get = (name: string): Clip => { if (!all[name]) throw new Error(`no ${name} clip`); return new Clip(all[name]); };
-      this.idle = get('idle'); this.jog = get('jog'); this.sprint = get('sprint'); this.dribble = get('dribble');
-      this.back = get('back'); this.strafeLeft = get('strafe-left'); this.strafeRight = get('strafe-right');
+      this.idle = get('idle'); this.jog = get('jog').even(); this.sprint = get('sprint').even(); this.dribble = get('dribble');
+      this.back = get('back').even(); this.strafeLeft = get('strafe-left'); this.strafeRight = get('strafe-right');
     }));
   },
 };

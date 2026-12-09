@@ -78,10 +78,10 @@ def box(name, material, c, s, bevel=0.012, turn=False, rot=None, segs=2, into=No
     bm.normal_update(); uv_box(bm, turn=turn)
     return finish(name, material, bm, weighted=bevel > 0)
 
-def boxes(name, material, list_, bevel=0.012, turn=False):
+def boxes(name, material, list_, bevel=0.012, turn=False, segs=2):
     """Many boxes as one object: each (c, s) or (c, s, rot)."""
     bm = bmesh.new()
-    for it in list_: box(None, None, it[0], it[1], bevel=bevel, rot=it[2] if len(it) > 2 else None, into=bm)
+    for it in list_: box(None, None, it[0], it[1], bevel=bevel, rot=it[2] if len(it) > 2 else None, segs=segs, into=bm)
     bm.normal_update(); uv_box(bm, turn=turn)
     return finish(name, material, bm, weighted=bevel > 0)
 
@@ -154,7 +154,7 @@ def arc(c, r, a0, a1, n, plane_='xy'):
 
 # =====================================================================================================================
 # what is solid: kept as the level is built, written out for the game
-# (stuff: floor, board, rim, steel, wall, fence, wood, pad -- how it bounces is the game's business)
+# (stuff: floor, board, rim, steel, wall, fence, wood, pad, field -- how it bounces is the game's business)
 SOLID = {'boxes': [], 'bars': [], 'posts': [], 'blocks': []}
 def solid_box(x0, y0, z0, x1, y1, z1, stuff): SOLID['boxes'].append([x0, y0, z0, x1, y1, z1, stuff])
 def solid_bar(a, b, r, stuff): SOLID['bars'].append([*a, *b, r, stuff])
@@ -163,11 +163,16 @@ def walk_block(x0, z0, x1, z1): SOLID['blocks'].append([x0, z0, x1, z1])   # a s
 
 # =====================================================================================================================
 # the hoop: the same on every court in its measurements; a level chooses what it is made of
-NET_ROWS, NET_SEG, NET_LEN, NET_R1 = 9, 24, 0.5, 0.19
+# the net is chain: the game makes its links and hangs them (world/chain.ts) from the hooks built here. `cols` chains
+# hang from as many hooks and are joined into diamonds `rows` deep; at its foot the net is narrower than the ball,
+# which has to push its way out.
+NET_COLS, NET_ROWS, NET_LEN, NET_R1 = 12, 7, 0.5, 0.135
 SQ_W, SQ_H, SQ_T = 0.66, 0.5, 0.045
 NECK_Y = BOARD_Y0 + BOARD_H * 0.55
 RC = RIM_R + RIM_T
-HOOP_MATS = {'steel': 'steel', 'padding': 'padding', 'board': 'board', 'paint': 'boardpaint', 'rim': 'rim', 'net': 'net'}
+NET_R0 = RC - 0.014              # where the hooks hold the chains: under the rim's bar, a little inside its middle
+NET_Y0 = RIM_Y - RIM_T - 0.034   # and how high
+HOOP_MATS = {'steel': 'steel', 'padding': 'padding', 'board': 'board', 'paint': 'boardpaint', 'rim': 'rim', 'mount': None}
 def steel_pole(m):
     """What holds the board up on a street court: a steel post in padding, with a goose neck over to the back of the board."""
     PX = 0.0
@@ -175,13 +180,17 @@ def steel_pole(m):
     boxes('hoop_base', m['steel'], [((PX, 0.03, POLE_Z), (0.62, 0.06, 0.62))] + [((PX + sx * 0.23, 0.075, POLE_Z + sz * 0.23), (0.07, 0.05, 0.07)) for sx in (-1, 1) for sz in (-1, 1)], bevel=0.012)
     neck = [(PX, 0.05, POLE_Z), (PX, NECK_Y - 0.55, POLE_Z)] + [(PX, NECK_Y - 0.55 + 0.55 * math.sin(math.radians(a)), POLE_Z + 0.55 - 0.55 * math.cos(math.radians(a))) for a in range(10, 91, 10)] + [(PX, NECK_Y, BOARD_Z - BOARD_D - 0.02)]
     bar('hoop_pole', m['steel'], neck, 0.105, segs=24)
-    # the braces from the neck to the board's corners, and the plate they meet it at
-    boxes('hoop_mount', m['steel'], [((PX, NECK_Y, BOARD_Z - BOARD_D - 0.03), (0.5, 0.5, 0.035))], bevel=0.008)
+    # behind the board, which may be seen through: a bar across it and one down to where the rim is bolted on, the
+    # collar the neck ends in, and the braces from the neck out to the board's corners
+    zb = BOARD_Z - BOARD_D - 0.03
+    boxes('hoop_mount', m['steel'], [((PX, NECK_Y, zb), (BOARD_W + 0.02, 0.075, 0.05)), ((PX, (BOARD_Y0 + NECK_Y) / 2, zb), (0.075, NECK_Y - BOARD_Y0, 0.05)),
+                                     ((PX, RIM_Y - 0.06, zb + 0.005), (0.34, 0.3, 0.04))], bevel=0.008)
+    bars('hoop_collar', m['steel'], [([(PX, NECK_Y, zb - 0.1), (PX, NECK_Y, zb - 0.085), (PX, NECK_Y, zb - 0.03), (PX, NECK_Y, zb - 0.024)], [0.105, 0.125, 0.125, 0.115])], segs=24)
     br = []
     for sx in (-1, 1):
         for sy in (-1, 1):
-            br.append(([(PX, NECK_Y, POLE_Z + 0.75), (PX + sx * BOARD_W * 0.36, BOARD_Y0 + BOARD_H * (0.5 + sy * 0.36), BOARD_Z - BOARD_D - 0.01)], 0.022))
-    bars('hoop_braces', m['steel'], br, segs=8)
+            br.append(([(PX, NECK_Y, POLE_Z + 0.75), (PX + sx * (BOARD_W * 0.5 - 0.04), BOARD_Y0 + BOARD_H * (0.5 + sy * 0.46), zb)], 0.026))
+    bars('hoop_braces', m['steel'], br, segs=10)
     # the padding round the post: three fat rolls
     pad = []
     for i in range(3):
@@ -196,51 +205,93 @@ def steel_pole(m):
     solid_bar((0, NECK_Y - 0.16, POLE_Z + 0.16), (0, NECK_Y, BOARD_Z - BOARD_D), 0.105, 'steel')
     walk_round(0, POLE_Z, 0.235 + 0.26)
 
-def hoop(pole=None, **materials):
-    """The board, the rim and the net, and what holds them up. The rim, its mount, its struts and the net are separate
-    objects: the game hangs them together so they can dip. `pole`: a level's own way of holding the board up (it is
-    given the materials, builds what it likes behind the board at NECK_Y, and says what of it is solid); the street
-    court's steel post if none is given."""
+def hoop(pole=None, square=True, bolts=True, pad=False, framed=True, **materials):
+    """The board and the rim, and what holds them up. The rim, its mount, its struts and its hooks are separate objects
+    from the board and what is fixed to that: the game hangs them so the rim can dip and the board shudder, and hangs
+    its chain net from the hooks. `pole`: a level's own way of holding the board up (it is given the materials, builds
+    what it likes behind the board at NECK_Y, and says what of it is solid); the street court's steel post if none is
+    given. `square`: the shooter's square stands on the board as raised paint (a level whose board draws its own lines,
+    with boardLines in world/paint.ts, wants none). `bolts`: a bolt through each corner of the board. `pad`: a roll of
+    padding along the board's lower edge and up its corners (it wears the level's `padding`). `framed`: the board stands
+    in the street court's steel frame (a level that frames its board its own way wants none: what it builds instead, it
+    names board_... so that it shudders with the board). The materials: the ring wears `rim`, and so does what bolts it
+    to the board unless a `mount` is named for that."""
     m = dict(HOOP_MATS, **materials)
+    mount_mat = m['mount'] or m['rim']
     (pole or steel_pole)(m)
-    # the board: a slab in a steel frame, the square painted on it, a bolt at each corner
-    box('board', m['board'], (0, BOARD_Y0 + BOARD_H / 2, BOARD_Z - BOARD_D / 2), (BOARD_W, BOARD_H, BOARD_D), bevel=0.01)
-    fr = 0.045
-    frame = [((0, BOARD_Y0 - fr / 2 + 0.005, BOARD_Z - BOARD_D / 2), (BOARD_W + 2 * fr, fr, BOARD_D + 0.03)), ((0, BOARD_Y0 + BOARD_H + fr / 2 - 0.005, BOARD_Z - BOARD_D / 2), (BOARD_W + 2 * fr, fr, BOARD_D + 0.03)),
-             ((-BOARD_W / 2 - fr / 2 + 0.005, BOARD_Y0 + BOARD_H / 2, BOARD_Z - BOARD_D / 2), (fr, BOARD_H, BOARD_D + 0.03)), ((BOARD_W / 2 + fr / 2 - 0.005, BOARD_Y0 + BOARD_H / 2, BOARD_Z - BOARD_D / 2), (fr, BOARD_H, BOARD_D + 0.03))]
-    boxes('board_frame', m['steel'], frame, bevel=0.01)
-    bolts = []
+    # the board: a slab in a steel frame
+    box('board', m['board'], (0, BOARD_Y0 + BOARD_H / 2, BOARD_Z - BOARD_D / 2), (BOARD_W, BOARD_H, BOARD_D), bevel=0.006)
+    fr, fd = 0.05, BOARD_D + 0.034
+    zc = BOARD_Z - BOARD_D / 2
+    frame = [((0, BOARD_Y0 - fr / 2 + 0.006, zc), (BOARD_W + 2 * fr - 0.012, fr, fd)), ((0, BOARD_Y0 + BOARD_H + fr / 2 - 0.006, zc), (BOARD_W + 2 * fr - 0.012, fr, fd)),
+             ((-BOARD_W / 2 - fr / 2 + 0.006, BOARD_Y0 + BOARD_H / 2, zc), (fr, BOARD_H + 0.02, fd)), ((BOARD_W / 2 + fr / 2 - 0.006, BOARD_Y0 + BOARD_H / 2, zc), (fr, BOARD_H + 0.02, fd))]
+    # (a plate over each corner of the frame, where its lengths are joined)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x = sx * (BOARD_W / 2 - 0.1); y = BOARD_Y0 + BOARD_H / 2 + sy * (BOARD_H / 2 - 0.1)
-            bolts.append(([(x, y, BOARD_Z - 0.002), (x, y, BOARD_Z + 0.012), (x, y, BOARD_Z + 0.02)], [0.03, 0.03, 0.018]))
-    bars('board_bolts', m['steel'], bolts, segs=10)
-    sq_y0 = RIM_Y + 0.02
-    sq = [((0, sq_y0 + SQ_T / 2, BOARD_Z + 0.002), (SQ_W, SQ_T, 0.006)), ((0, sq_y0 + SQ_H - SQ_T / 2, BOARD_Z + 0.002), (SQ_W, SQ_T, 0.006)),
-          ((-SQ_W / 2 + SQ_T / 2, sq_y0 + SQ_H / 2, BOARD_Z + 0.002), (SQ_T, SQ_H, 0.006)), ((SQ_W / 2 - SQ_T / 2, sq_y0 + SQ_H / 2, BOARD_Z + 0.002), (SQ_T, SQ_H, 0.006))]
-    boxes('board_square', m['paint'], sq, bevel=0.0)
-    # the rim: a bar bent into a ring, the plate that bolts it to the board, the two struts under it
+            frame.append(((sx * (BOARD_W / 2 + fr / 2 - 0.02), BOARD_Y0 + BOARD_H / 2 + sy * (BOARD_H / 2 + fr / 2 - 0.02), zc), (0.13, 0.13, fd + 0.012)))
+    if framed: boxes('board_frame', m['steel'], frame, bevel=0.012)
+    rivets = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            if not framed: continue
+            cx = sx * (BOARD_W / 2 + fr / 2 - 0.02); cy = BOARD_Y0 + BOARD_H / 2 + sy * (BOARD_H / 2 + fr / 2 - 0.02)
+            for dx, dy in ((-0.032, 0.032), (0.032, -0.032)):
+                rivets.append(([(cx + dx, cy + dy, zc + fd / 2 + 0.004), (cx + dx, cy + dy, zc + fd / 2 + 0.012), (cx + dx, cy + dy, zc + fd / 2 + 0.016)], [0.014, 0.014, 0.008]))
+    if bolts:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                x = sx * (BOARD_W / 2 - 0.1); y = BOARD_Y0 + BOARD_H / 2 + sy * (BOARD_H / 2 - 0.1)
+                rivets.append(([(x, y, BOARD_Z - 0.002), (x, y, BOARD_Z + 0.012), (x, y, BOARD_Z + 0.02)], [0.03, 0.03, 0.018]))
+    if rivets: bars('board_bolts', m['steel'], rivets, segs=10)
+    if square:
+        sq_y0 = RIM_Y + 0.02
+        sq = [((0, sq_y0 + SQ_T / 2, BOARD_Z + 0.002), (SQ_W, SQ_T, 0.006)), ((0, sq_y0 + SQ_H - SQ_T / 2, BOARD_Z + 0.002), (SQ_W, SQ_T, 0.006)),
+              ((-SQ_W / 2 + SQ_T / 2, sq_y0 + SQ_H / 2, BOARD_Z + 0.002), (SQ_T, SQ_H, 0.006)), ((SQ_W / 2 - SQ_T / 2, sq_y0 + SQ_H / 2, BOARD_Z + 0.002), (SQ_T, SQ_H, 0.006))]
+        boxes('board_square', m['paint'], sq, bevel=0.0)
+    if pad:
+        # a fat roll under the board's lower edge, turned up round its two corners
+        pr = 0.058; x1 = BOARD_W / 2 + fr - 0.045; y0 = BOARD_Y0 - fr * 0.5; up = 0.24
+        path = [(-x1, y0 + up, zc), (-x1, y0 + 0.1, zc)] + [(-x1 + 0.1 - 0.1 * math.cos(math.radians(a)), y0 + 0.1 - 0.1 * math.sin(math.radians(a)), zc) for a in range(15, 91, 15)]
+        path += [(x1 - 0.1 + 0.1 * math.sin(math.radians(a)), y0 + 0.1 - 0.1 * math.cos(math.radians(a)), zc) for a in range(0, 76, 15)] + [(x1, y0 + 0.1, zc), (x1, y0 + up, zc)]
+        rr = [pr] * len(path)
+        # (its two ends are rounded off)
+        for sx, at in ((-1, 0), (1, len(path))):
+            cap = [((sx * x1, y0 + up + pr * math.sin(math.radians(a)), zc), pr * math.cos(math.radians(a))) for a in (30, 55, 75, 90)]
+            if at == 0: cap.reverse()
+            path[at:at] = [c[0] for c in cap]; rr[at:at] = [c[1] for c in cap]
+        bm = bmesh.new(); sweep(bm, path, rr, 18); bmesh.ops.scale(bm, vec=Vector((1, (fd + 0.05) / (2 * pr), 1)), space=Matrix.Translation(-B(0, 0, zc)), verts=bm.verts)
+        bm.normal_update(); finish('board_pad', m['padding'], bm, sharp=70)
+
+    # the rim: a bar bent into a ring
     bm = bmesh.new(); uvl = bm.loops.layers.uv.verify()
-    SEG, TUB = 48, 12
+    SEG, TUB = 64, 14
     ring = [[bm.verts.new(B((RC + RIM_T * math.cos(2 * math.pi * j / TUB)) * math.sin(2 * math.pi * i / SEG), RIM_Y + RIM_T * math.sin(2 * math.pi * j / TUB), (RC + RIM_T * math.cos(2 * math.pi * j / TUB)) * math.cos(2 * math.pi * i / SEG))) for j in range(TUB)] for i in range(SEG)]
     for i in range(SEG):
         for j in range(TUB):
             f = bm.faces.new((ring[i][j], ring[(i + 1) % SEG][j], ring[(i + 1) % SEG][(j + 1) % TUB], ring[i][(j + 1) % TUB]))
             for l, (u, v) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l[uvl].uv = (u / SEG * 2 * math.pi * RC, v / TUB * 2 * math.pi * RIM_T)
     bm.normal_update(); finish('rim', m['rim'], bm)
-    boxes('rim_mount', m['rim'], [((0, RIM_Y - 0.06, BOARD_Z + 0.012), (0.3, 0.26, 0.024)), ((0, RIM_Y - 0.005, (BOARD_Z - RC) / 2 + 0.01), (0.2, 0.02, -BOARD_Z - RC + 0.06))], bevel=0.006)
-    bars('rim_struts', m['rim'], [([(sx * 0.09, RIM_Y - 0.16, BOARD_Z + 0.02), (sx * 0.2, RIM_Y - 0.02, -RC * 0.55)], 0.012) for sx in (-1, 1)], segs=8)
-    # the net: a chain net, as a sleeve the game swings (rows of it hang from the rim, drawn from a picture of links)
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.verify()
-    rows = []
-    for j in range(NET_ROWS + 1):
-        t = j / NET_ROWS; r = RIM_R + (NET_R1 - RIM_R) * (1 - (1 - t) ** 1.6); y = RIM_Y - RIM_T - t * NET_LEN
-        rows.append([bm.verts.new(B(r * math.sin(2 * math.pi * i / NET_SEG), y, r * math.cos(2 * math.pi * i / NET_SEG))) for i in range(NET_SEG)])
-    for j in range(NET_ROWS):
-        for i in range(NET_SEG):
-            f = bm.faces.new((rows[j][i], rows[j + 1][i], rows[j + 1][(i + 1) % NET_SEG], rows[j][(i + 1) % NET_SEG]))
-            for l, (u, v) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))): l[uvl].uv = (u / NET_SEG, 1 - v / NET_ROWS)
-    bm.normal_update(); finish('net', m['net'], bm)
+    # what bolts it to the board: a plate, the box its spring is in, a tongue out to the ring with a rib under it
+    zr = -RC - RIM_T + 0.006                          # the back of the ring's bar
+    mount = [((0, RIM_Y - 0.065, BOARD_Z + 0.014), (0.34, 0.3, 0.028)),
+             ((0, RIM_Y - 0.055, (BOARD_Z + 0.028 + zr) / 2), (0.24, 0.12, zr - BOARD_Z - 0.028 + 0.02)),
+             ((0, RIM_Y - 0.004, (BOARD_Z + 0.02 - RC) / 2), (0.2, 0.026, -RC - BOARD_Z - 0.02))]
+    boxes('rim_mount', mount_mat, mount, bevel=0.008)
+    studs = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x = sx * 0.125; y = RIM_Y - 0.065 + sy * 0.105
+            studs.append(([(x, y, BOARD_Z + 0.026), (x, y, BOARD_Z + 0.04), (x, y, BOARD_Z + 0.046)], [0.02, 0.02, 0.012]))
+    bars('rim_bolts', m['steel'], studs, segs=6, sharp=40)
+    # the two struts from the foot of the plate out under the ring's sides
+    bars('rim_struts', mount_mat, [([(sx * 0.11, RIM_Y - 0.185, BOARD_Z + 0.03), (sx * 0.2, RIM_Y - 0.1, -RC * 0.86), (sx * 0.262, RIM_Y - 0.02, -RC * 0.52)], [0.015, 0.014, 0.013]) for sx in (-1, 1)], segs=10)
+    # the hooks the net hangs from: under the ring, one for each of the net's chains
+    hooks = []
+    for i in range(NET_COLS):
+        a = 2 * math.pi * i / NET_COLS; sn, cs = math.sin(a), math.cos(a)
+        prof = [(RC, RIM_Y - RIM_T + 0.006), (RC, RIM_Y - RIM_T - 0.02), (RC - 0.004, RIM_Y - RIM_T - 0.034), (RC - 0.014, RIM_Y - RIM_T - 0.04), (RC - 0.025, RIM_Y - RIM_T - 0.034), (RC - 0.03, RIM_Y - RIM_T - 0.02)]
+        hooks.append(([(r * sn, y, r * cs) for r, y in prof], 0.0062))
+    bars('rim_hooks', m['steel'], hooks, segs=6, sharp=60)
     # what of it the ball can hit: the board in its frame, and the plate the rim hangs from
     solid_box(-BOARD_W / 2 - 0.04, BOARD_Y0 - 0.04, BOARD_Z - BOARD_D - 0.015, BOARD_W / 2 + 0.04, BOARD_Y0 + BOARD_H + 0.04, BOARD_Z, 'board')
     solid_box(-0.1, RIM_Y - 0.03, BOARD_Z, 0.1, RIM_Y + 0.005, -RC + 0.03, 'rim')
@@ -251,7 +302,9 @@ def export(path, objs):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT', export_texcoords=True, export_normals=True, export_cameras=False, export_lights=False)
+    # (a piece that carries a colour at each corner keeps it: its look reads its paint from there)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT', export_texcoords=True, export_normals=True, export_cameras=False, export_lights=False,
+                              export_vertex_color='ACTIVE', export_all_vertex_colors=False)
 
 def write(out, walk, marks=None):
     """Write the level into the folder `out`. `walk`: where a player may stand (x within +-walk[0], z from walk[1] to walk[2]). `marks`: named places the game wants (a lamp, say)."""
@@ -262,9 +315,9 @@ def write(out, walk, marks=None):
     r = lambda v: round(v, 4) if isinstance(v, float) else v
     json.dump({
         'rim': {'y': RIM_Y, 'r': RIM_R, 't': RIM_T}, 'ball': BALL_R,
-        'board': {'z': BOARD_Z, 'w': BOARD_W, 'h': BOARD_H, 'd': BOARD_D, 'y0': BOARD_Y0, 'square': [SQ_W, SQ_H, RIM_Y + 0.02]},
+        'board': {'z': BOARD_Z, 'w': BOARD_W, 'h': BOARD_H, 'd': BOARD_D, 'y0': BOARD_Y0, 'square': [SQ_W, SQ_H, RIM_Y + 0.02, SQ_T], 'neck': NECK_Y},
         'court': {'halfW': HALF_W, 'baseZ': BASE_Z, 'halfZ': HALF_Z, 'apronZ': APRON_Z, 'keyW': KEY_W, 'ftZ': FT_Z, 'ftR': FT_R, 'arcR': ARC_R, 'arcX': ARC_X},
-        'net': {'rows': NET_ROWS, 'seg': NET_SEG, 'len': NET_LEN, 'r1': NET_R1},
+        'net': {'cols': NET_COLS, 'rows': NET_ROWS, 'len': NET_LEN, 'r0': NET_R0, 'r1': NET_R1, 'y0': NET_Y0},
         'walk': {'x': walk[0], 'z0': walk[1], 'z1': walk[2]},
         'solid': {k: [[r(v) for v in row] for row in rows] for k, rows in SOLID.items()},
         'marks': {k: [r(v) for v in p] for k, p in (marks or {}).items()},

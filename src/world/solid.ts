@@ -4,10 +4,10 @@ import { Vector3 } from 'three';
 import type { Dims } from '../levels/types';
 
 /** what a thing sounds like when struck, and how it gives */
-export type Stuff = 'floor' | 'board' | 'rim' | 'steel' | 'wall' | 'fence' | 'wood' | 'pad';
+export type Stuff = 'floor' | 'board' | 'rim' | 'steel' | 'wall' | 'fence' | 'wood' | 'pad' | 'field';
 const BOUNCE: Record<Stuff, [number, number]> = {
   //        how much speed comes back, how much it grips
-  floor: [0.74, 0.55], board: [0.62, 0.35], rim: [0.56, 0.3], steel: [0.5, 0.3], wall: [0.6, 0.45], fence: [0.3, 0.5], wood: [0.5, 0.5], pad: [0.3, 0.6],
+  floor: [0.74, 0.55], board: [0.62, 0.35], rim: [0.56, 0.3], steel: [0.5, 0.3], wall: [0.6, 0.45], fence: [0.3, 0.5], wood: [0.5, 0.5], pad: [0.3, 0.6], field: [0.62, 0.2],
 };
 interface Box { lo: Vector3; hi: Vector3; stuff: Stuff }
 interface Bar { a: Vector3; b: Vector3; r: number; stuff: Stuff }

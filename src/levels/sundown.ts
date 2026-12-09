@@ -3,7 +3,7 @@
 // own slab in the evening sky. (Its model: tools/blender/levels/sundown.py.)
 import { Color, DoubleSide, MeshDepthMaterial, MeshStandardMaterial, SpotLight, type Material, type Object3D } from 'three';
 import { NOISE, after, fetchTile, head, picture, rework, sized, surface, world } from '../engine/surfaces';
-import { netMaterial, paintCourt, vec3, type RGB } from '../world/paint';
+import { glassBoard, netMaterial, paintCourt, vec3, type RGB } from '../world/paint';
 import type { Dims, Level } from './types';
 
 // paint, as light sees it (not as a screen stores it)
@@ -54,9 +54,9 @@ export const SUNDOWN: Level = {
   },
 
   async dress(dims: Dims): Promise<Record<string, Material>> {
-    const [link, linkN, chain, chainN] = await Promise.all([
-      picture('assets/tex/chainlink_c.png', true), picture('assets/tex/chainlink_n.png', false), picture('assets/tex/chainnet_c.png', true), picture('assets/tex/chainnet_n.png', false),
-      ...['asphalt', 'sidewalk', 'block', 'planks', 'steel', 'padding', 'board'].map(fetchTile),
+    const [link, linkN] = await Promise.all([
+      picture('assets/tex/chainlink_c.png', true), picture('assets/tex/chainlink_n.png', false),
+      ...['asphalt', 'sidewalk', 'block', 'planks', 'steel', 'padding'].map(fetchTile),
     ]);
     const court = surface('asphalt', 2.2);
     paintCourt(court, dims, { floor: TEAL, key: CLAY, line: CREAM, wear: 1, cracks: 1, gloss: 0.26 }, 'sundown-court');
@@ -77,10 +77,10 @@ export const SUNDOWN: Level = {
       steel_dark: surface('steel', 0.9, { tint: 0x7a7066 }),
       chainlink: fence,
       padding: surface('padding', 0.9),
-      board: surface('board', 2.6, { bump: 0.3 }),
-      boardpaint: new MeshStandardMaterial({ color: 0xb23e22, roughness: 0.55 }),
+      // the board is a pane, old and scuffed, its lines in the rim's red
+      board: glassBoard(dims, { tint: [0.9, 0.97, 0.95], line: [0.74, 0.17, 0.07], scuff: 0.8, chips: 0.55 }),
       rim: surface('steel', 0.45, { tint: 0xf0602a, metal: 0.4, rough: 0.9 }),
-      net: netMaterial(dims, chain, chainN, { metal: 0.85, rough: 0.36 }),
+      net: netMaterial(dims, null, null, { metal: 0.9, rough: 0.34 }),
       planks: surface('planks', 1.5),
       bulb,
     };

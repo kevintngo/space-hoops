@@ -1,0 +1,570 @@
+{
+ "note": "written by tools/audio.mjs pack (tools/audio.json); offsets in seconds from the start of each file as written; `mark`: where its first sample above 0.003 lies; `gain`: dB per sound in the mix",
+ "gain": {
+  "bounce": -3,
+  "rim": 0,
+  "board": 0,
+  "rail": 0,
+  "field": 0,
+  "thud": 0,
+  "swish": -4,
+  "swish_rattle": -8,
+  "chain": -10,
+  "dunk": 1,
+  "squeak": -10,
+  "step": 0,
+  "jump": 3,
+  "catch": 2,
+  "whoosh": 0,
+  "charge": 4,
+  "release": 0,
+  "perfect": 0,
+  "ignite": 0,
+  "roar": -6,
+  "boom": 0,
+  "fizzle": 0,
+  "score": 0,
+  "gamepoint": 0,
+  "win": 0,
+  "loss": 0,
+  "ui_move": 5,
+  "ui_confirm": 0,
+  "ui_back": 0,
+  "ui_pause": 0,
+  "room": -6,
+  "mech_step": -14,
+  "mech_ack": -2,
+  "steal": 2,
+  "block": 3,
+  "out": 4,
+  "clock": 10,
+  "cine_intro": 0,
+  "cine_challenge": 0,
+  "cine_whoosh": 0,
+  "slam": 0,
+  "zap": -2,
+  "drop": 2,
+  "music": -17
+ },
+ "sounds": {
+  "bounce": {
+   "file": "bounce.m4a",
+   "mark": 0.05007,
+   "takes": [
+    [
+     0.05,
+     0.34
+    ],
+    [
+     0.54,
+     0.34
+    ],
+    [
+     1.03,
+     0.34
+    ],
+    [
+     1.52,
+     0.34
+    ],
+    [
+     2.01,
+     0.34
+    ],
+    [
+     2.5,
+     0.34
+    ],
+    [
+     2.99,
+     0.34
+    ]
+   ]
+  },
+  "rim": {
+   "file": "rim.m4a",
+   "mark": 0.05195,
+   "takes": [
+    [
+     0.05,
+     0.9
+    ],
+    [
+     1.1,
+     0.9
+    ]
+   ]
+  },
+  "board": {
+   "file": "board.m4a",
+   "mark": 0.052,
+   "takes": [
+    [
+     0.05,
+     0.5
+    ],
+    [
+     0.7,
+     0.5
+    ]
+   ]
+  },
+  "rail": {
+   "file": "rail.m4a",
+   "mark": 0.052,
+   "takes": [
+    [
+     0.05,
+     0.7
+    ],
+    [
+     0.9,
+     0.7
+    ]
+   ]
+  },
+  "field": {
+   "file": "field.m4a",
+   "mark": 0.06567,
+   "takes": [
+    [
+     0.05,
+     0.75
+    ]
+   ]
+  },
+  "thud": {
+   "file": "thud.m4a",
+   "mark": 0.052,
+   "takes": [
+    [
+     0.05,
+     0.35
+    ]
+   ]
+  },
+  "squeak": {
+   "file": "squeak.m4a",
+   "mark": 0.05016,
+   "takes": [
+    [
+     0.05,
+     0.09177
+    ],
+    [
+     0.29177,
+     0.32
+    ],
+    [
+     0.76177,
+     0.10574
+    ],
+    [
+     1.01751,
+     0.09376
+    ],
+    [
+     1.26127,
+     0.13567
+    ],
+    [
+     1.54694,
+     0.11372
+    ],
+    [
+     1.81066,
+     0.08778
+    ],
+    [
+     2.04844,
+     0.32
+    ]
+   ]
+  },
+  "step": {
+   "file": "step.m4a",
+   "mark": 0.05002,
+   "takes": [
+    [
+     0.05,
+     0.0798
+    ],
+    [
+     0.2798,
+     0.15
+    ],
+    [
+     0.5798,
+     0.15
+    ],
+    [
+     0.8798,
+     0.15
+    ],
+    [
+     1.1798,
+     0.09776
+    ],
+    [
+     1.42755,
+     0.08578
+    ],
+    [
+     1.66333,
+     0.0778
+    ],
+    [
+     1.89113,
+     0.15
+    ]
+   ]
+  },
+  "jump": {
+   "file": "jump.m4a",
+   "mark": 0.05197,
+   "takes": [
+    [
+     0.05,
+     0.3
+    ]
+   ]
+  },
+  "catch": {
+   "file": "catch.m4a",
+   "mark": 0.052,
+   "takes": [
+    [
+     0.05,
+     0.25
+    ],
+    [
+     0.45,
+     0.25
+    ],
+    [
+     0.85,
+     0.25
+    ]
+   ]
+  },
+  "charge": {
+   "file": "charge.m4a",
+   "mark": 0.05197,
+   "takes": [
+    [
+     0.05,
+     1.3
+    ]
+   ]
+  },
+  "release": {
+   "file": "release.m4a",
+   "mark": 0.05215,
+   "takes": [
+    [
+     0.05,
+     0.25
+    ]
+   ]
+  },
+  "perfect": {
+   "file": "perfect.m4a",
+   "mark": 0.05027,
+   "takes": [
+    [
+     0.05,
+     0.64551
+    ]
+   ]
+  },
+  "ignite": {
+   "file": "ignite.m4a",
+   "mark": 0.05363,
+   "takes": [
+    [
+     0.05,
+     0.9
+    ]
+   ]
+  },
+  "roar": {
+   "file": "roar.m4a",
+   "mark": 0,
+   "takes": [
+    [
+     0,
+     3.4
+    ]
+   ],
+   "loop": true
+  },
+  "boom": {
+   "file": "boom.m4a",
+   "mark": 0.05027,
+   "takes": [
+    [
+     0.05,
+     1.30098
+    ],
+    [
+     1.50098,
+     0.85766
+    ]
+   ]
+  },
+  "fizzle": {
+   "file": "fizzle.m4a",
+   "mark": 0.0502,
+   "takes": [
+    [
+     0.05,
+     0.4
+    ]
+   ]
+  },
+  "score": {
+   "file": "score.m4a",
+   "mark": 0.0524,
+   "takes": [
+    [
+     0.05,
+     1.21746
+    ]
+   ]
+  },
+  "gamepoint": {
+   "file": "gamepoint.m4a",
+   "mark": 0.05095,
+   "takes": [
+    [
+     0.05,
+     1.10816
+    ]
+   ]
+  },
+  "win": {
+   "file": "win.m4a",
+   "mark": 0.05399,
+   "takes": [
+    [
+     0.05,
+     2.14177
+    ]
+   ]
+  },
+  "loss": {
+   "file": "loss.m4a",
+   "mark": 0.05848,
+   "takes": [
+    [
+     0.05,
+     2.25612
+    ]
+   ]
+  },
+  "ui_move": {
+   "file": "ui_move.m4a",
+   "mark": 0.05045,
+   "takes": [
+    [
+     0.05,
+     0.08
+    ]
+   ]
+  },
+  "ui_confirm": {
+   "file": "ui_confirm.m4a",
+   "mark": 0.05018,
+   "takes": [
+    [
+     0.05,
+     0.25
+    ]
+   ]
+  },
+  "ui_back": {
+   "file": "ui_back.m4a",
+   "mark": 0.05025,
+   "takes": [
+    [
+     0.05,
+     0.25
+    ]
+   ]
+  },
+  "ui_pause": {
+   "file": "ui_pause.m4a",
+   "mark": 0.05488,
+   "takes": [
+    [
+     0.05,
+     0.45
+    ]
+   ]
+  },
+  "mech_step": {
+   "file": "mech_step.m4a",
+   "mark": 0.05066,
+   "takes": [
+    [
+     0.05,
+     0.38
+    ],
+    [
+     0.58,
+     0.38
+    ],
+    [
+     1.11,
+     0.38
+    ],
+    [
+     1.64,
+     0.27336
+    ],
+    [
+     2.06336,
+     0.23345
+    ],
+    [
+     2.4468,
+     0.37714
+    ],
+    [
+     2.97395,
+     0.17558
+    ]
+   ]
+  },
+  "mech_ack": {
+   "file": "mech_ack.m4a",
+   "mark": 0.05218,
+   "takes": [
+    [
+     0.05,
+     0.29465
+    ]
+   ]
+  },
+  "steal": {
+   "file": "steal.m4a",
+   "mark": 0.05202,
+   "takes": [
+    [
+     0.05,
+     0.35
+    ],
+    [
+     0.55,
+     0.35
+    ]
+   ]
+  },
+  "block": {
+   "file": "block.m4a",
+   "mark": 0.05134,
+   "takes": [
+    [
+     0.05,
+     0.45
+    ],
+    [
+     0.65,
+     0.45
+    ]
+   ]
+  },
+  "out": {
+   "file": "out.m4a",
+   "mark": 0.05728,
+   "takes": [
+    [
+     0.05,
+     0.6
+    ]
+   ]
+  },
+  "clock": {
+   "file": "clock.m4a",
+   "mark": 0.05018,
+   "takes": [
+    [
+     0.05,
+     0.05898
+    ]
+   ]
+  },
+  "cine_intro": {
+   "file": "cine_intro.m4a",
+   "mark": 0.27569,
+   "takes": [
+    [
+     0.05,
+     5.9
+    ]
+   ]
+  },
+  "cine_challenge": {
+   "file": "cine_challenge.m4a",
+   "mark": 0.68998,
+   "takes": [
+    [
+     0.05,
+     3.8
+    ]
+   ]
+  },
+  "cine_whoosh": {
+   "file": "cine_whoosh.m4a",
+   "mark": 0.08413,
+   "takes": [
+    [
+     0.05,
+     0.85553
+    ]
+   ]
+  },
+  "slam": {
+   "file": "slam.m4a",
+   "mark": 0.05177,
+   "takes": [
+    [
+     0.05,
+     1.1
+    ]
+   ]
+  },
+  "zap": {
+   "file": "zap.m4a",
+   "mark": 0.05193,
+   "takes": [
+    [
+     0.05,
+     0.45
+    ]
+   ]
+  },
+  "drop": {
+   "file": "drop.m4a",
+   "mark": 0.05503,
+   "takes": [
+    [
+     0.05,
+     0.15
+    ],
+    [
+     0.35,
+     0.15
+    ]
+   ]
+  }
+ },
+ "music": {
+  "file": "music.m4a",
+  "mark": 0,
+  "loop": [
+   0,
+   85.45469
+  ]
+ }
+}
