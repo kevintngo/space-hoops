@@ -32,7 +32,7 @@ const LABEL_D = LABEL_H * Math.sin(LABEL_LEAN), LABEL_UP = LABEL_H * Math.cos(LA
 const LABEL_FOOT = BACK + FOOT_Z + 0.1 + LABEL_D;
 const LABEL0 = LABEL_FOOT - LABEL_D, LABEL1 = LABEL_FOOT;
 const NAME_TOP = 0.08, NAME_BOTTOM = 0.43, NAME_PX = 14;
-export const SHEET: Shot = { p: [0, 9.2, 12.4], a: [0, 0, 3.4], fov: 41 };
+export const SHEET: Shot = { p: [0, 9.2, 12.4], a: [0.45, 0, 3.4], fov: 41 };
 
 const _v = new Vector3(), _b = new Box3(), _m = new Matrix4();
 
@@ -326,8 +326,10 @@ function label(g: CanvasRenderingContext2D, x0: number, y0: number, [name, tris,
   };
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   fit("600 $px 'Inter Tight', sans-serif", 150, name);
-  g.fillStyle = '#ece8df'; g.fillText(name, x0 + LW / 2, y0 + 150);
   const wide = g.measureText(name).width / LW;
+  g.fillStyle = 'rgba(8, 9, 11, 0.82)';
+  g.beginPath(); g.roundRect(x0 + LW * (0.5 - wide / 2) - 22, y0 + 20, LW * wide + 44, 176, 26); g.fill();
+  g.fillStyle = '#ece8df'; g.fillText(name, x0 + LW / 2, y0 + 150);
   fit("500 $px 'Geist Mono', monospace", 60, tris);
   g.fillStyle = '#e0a25a'; g.fillText(tris, x0 + LW / 2, y0 + 262);
   fit("400 $px 'Geist Mono', monospace", 46, more);
