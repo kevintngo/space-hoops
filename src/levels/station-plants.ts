@@ -1,26 +1,13 @@
-// Bay 07's garden: the looks of the plants on the hydroponic racks (tools/blender/stationprops.py, `hydro-rack`), and of
-// the clear channels they grow in.
-//
-// prop_leaf: leaves, stems, fruit, roots, flowers and tags, all out of one atlas (public/assets/props/garden.webp, made by
-// tools/plants.mjs) on shaped sheets cut by its alpha. Corner colour: rgb tints the picture, alpha is how open the corner
-// is (dark in the heart of a plant). Second uv (TEXCOORD_1):
-//   x = (how much of the rack's own grow lamp falls on it, 0..40) + how far it sways (0..0.98)
-//   y, as glTF stores it (1 - v): kind + phase, kind 0 leaf, 1 glossy leaf, 2 fruit, 3 stem and root, 4 petal and tag
-// prop_clear: the channels' acrylic walls (uv1.x = 0) and the nutrient water in them (uv1.x = 1).
 import { DoubleSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector2, type Texture } from 'three';
 import { NOISE, after, head, picture, rework, world, type Shader } from '../engine/surfaces';
 import { UI } from '../ui/state';
 import { TIME, vec3, type RGB } from '../world/paint';
 
-/** The rack's own lamp bars, as they light the leaves under them: full-spectrum white, a touch warm, a pink edge. */
-export const GROW_LIGHT: RGB = [1.0, 0.84, 0.86];
-/** how strongly (linear light, on a leaf right under a bar) */
+const GROW_LIGHT: RGB = [1.0, 0.84, 0.86];
 const GROW_POWER = 2.2;
-/** the air from the vents: still when the player asks for calm */
 const SWAY = { get value(): number { return UI.calm ? 0 : 1; } };
 
-/** The sway, the same for the picture and the shadow: a slow lean down the hall, a quicker turn, a flutter at the tips. */
-const SWAY_GLSL = /* glsl */ `
+const SWAY_GLSL =  `
 attribute vec2 uv1;
 uniform float uTime, uSway;
 vec3 leafSway(vec3 p, vec2 k){
@@ -40,7 +27,6 @@ function swaying(s: Shader): void {
   s.vertexShader = after(s.vertexShader, '#include <begin_vertex>', 'transformed += leafSway(transformed, uv1);');
 }
 
-/** The plants' material (two-sided, cut by the atlas' alpha) and what they are drawn with into the shadow map. */
 function leafMaterial(atlas: Texture, normals: Texture | null): MeshStandardMaterial {
   const m = new MeshStandardMaterial({
     map: atlas, normalMap: normals, normalScale: new Vector2(0.7, 0.7), color: 0xffffff, vertexColors: true, side: DoubleSide,
@@ -51,7 +37,7 @@ function leafMaterial(atlas: Texture, normals: Texture | null): MeshStandardMate
     swaying(s);
     s.uniforms.uGrow = { value: GROW_LIGHT.map((c) => c * GROW_POWER) };
     s.vertexShader = head(s.vertexShader, 'varying vec4 vLeaf, vTint;');
-    s.vertexShader = after(s.vertexShader, '#include <begin_vertex>', /* glsl */ `{
+    s.vertexShader = after(s.vertexShader, '#include <begin_vertex>',  `{
       float q = 1. - uv1.y; float kind = floor(q + 1e-3);
       vLeaf = vec4(floor(uv1.x)/40., kind, fract(uv1.x), q - kind);
       #if defined(USE_COLOR_ALPHA)
@@ -65,8 +51,7 @@ function leafMaterial(atlas: Texture, normals: Texture | null): MeshStandardMate
       varying vec4 vLeaf, vTint;
       vec3 lTex; float lA, lOpen, lTrans, lKind;
       vec3 lTransCol;`);
-    // light through the leaf: what falls on its far side comes through, yellower; most when the eye looks toward the light
-    s.fragmentShader = after(s.fragmentShader, '#include <lights_physical_pars_fragment>', /* glsl */ `
+    s.fragmentShader = after(s.fragmentShader, '#include <lights_physical_pars_fragment>',  `
       void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
         RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
         float back = clamp(-dot(geometryNormal, directLight.direction), 0., 1.);
@@ -75,18 +60,16 @@ function leafMaterial(atlas: Texture, normals: Texture | null): MeshStandardMate
       }
       #undef RE_Direct
       #define RE_Direct RE_Direct_Leaf`);
-    // the cut: kept as thick at a distance as near (the alpha is raised as the picture is shrunk, so leaves do not thin away)
-    s.fragmentShader = after(s.fragmentShader, '#include <map_fragment>', /* glsl */ `{
+    s.fragmentShader = after(s.fragmentShader, '#include <map_fragment>',  `{
       lTex = diffuseColor.rgb; lA = diffuseColor.a;
       vec2 tx = dFdx(vMapUv)*2048., ty = dFdy(vMapUv)*2048.;
       float lod = max(0., 0.5*log2(max(dot(tx, tx), dot(ty, ty))));
       lA *= 1. + 0.28*lod;
     }`);
-    s.fragmentShader = after(s.fragmentShader, '#include <color_fragment>', /* glsl */ `{
+    s.fragmentShader = after(s.fragmentShader, '#include <color_fragment>',  `{
       lOpen = clamp(vTint.a, 0., 1.);
       lKind = vLeaf.y;
       vec3 c = lTex*vTint.rgb;
-      // a little more life in the colour, and the heart of the plant in its own shade
       float l = dot(c, vec3(0.3, 0.55, 0.15));
       c = max(mix(vec3(l), c, 1.15), 0.);
       c *= mix(0.32, 1., pow(lOpen, 0.8))*(0.93 + 0.14*noise3(vWp*23.));
@@ -95,10 +78,9 @@ function leafMaterial(atlas: Texture, normals: Texture | null): MeshStandardMate
       lTrans = lKind < 0.5 ? 0.9 : lKind < 1.5 ? 0.55 : lKind < 2.5 ? 0.22 : lKind < 3.5 ? 0.5 : 0.6;
       lTransCol = c*vec3(1.05, 1.25, 0.55)*(0.4 + 0.6*lOpen);
     }`);
-    s.fragmentShader = after(s.fragmentShader, '#include <roughnessmap_fragment>', /* glsl */
+    s.fragmentShader = after(s.fragmentShader, '#include <roughnessmap_fragment>',
       'roughnessFactor = lKind < 0.5 ? 0.55 : lKind < 1.5 ? 0.33 : lKind < 2.5 ? 0.2 : lKind < 3.5 ? 0.65 : 0.45;');
-    // the rack's own lamps from above (baked per corner), and the sky's light kept out of the heart of a plant
-    s.fragmentShader = after(s.fragmentShader, '#include <lights_fragment_end>', /* glsl */ `{
+    s.fragmentShader = after(s.fragmentShader, '#include <lights_fragment_end>',  `{
       float up = abs(normalize(vWn).y);
       vec3 lamp = uGrow*vLeaf.x*vLeaf.x*(0.55 + 0.45*up);
       reflectedLight.directDiffuse += lamp*diffuseColor.rgb*(1. + 0.6*lTrans);
@@ -112,7 +94,6 @@ function leafMaterial(atlas: Texture, normals: Texture | null): MeshStandardMate
   return m;
 }
 
-/** The channels' clear walls (a faint cool glass, brighter at a glancing look) and the nutrient water in them. */
 function clearMaterial(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.06, metalness: 0, envMapIntensity: 1.5, transparent: true, depthWrite: false });
   rework(m, 'station-clear', (s) => {
@@ -121,7 +102,7 @@ function clearMaterial(): MeshStandardMaterial {
     s.vertexShader = head(s.vertexShader, 'attribute vec2 uv1; varying float vWater;');
     s.vertexShader = after(s.vertexShader, '#include <begin_vertex>', 'vWater = uv1.x;');
     s.fragmentShader = head(s.fragmentShader, `${NOISE} uniform float uTime; varying float vWater; float cFres;`);
-    s.fragmentShader = after(s.fragmentShader, '#include <color_fragment>', /* glsl */ `{
+    s.fragmentShader = after(s.fragmentShader, '#include <color_fragment>',  `{
       vec3 v = normalize(cameraPosition - vWp);
       cFres = pow(1. - abs(dot(v, normalize(vWn))), 4.);
       if (vWater > 0.5) {
@@ -139,7 +120,6 @@ function clearMaterial(): MeshStandardMaterial {
   return m;
 }
 
-/** The garden's looks, by material name, for the level's table. With no atlas the plants are not drawn. */
 export async function gardenLooks(): Promise<{ prop_leaf: MeshStandardMaterial; prop_clear: MeshStandardMaterial }> {
   const flat = (t: Texture): Texture => { t.flipY = false; t.needsUpdate = true; return t; };
   const [atlas, normals] = await Promise.all([

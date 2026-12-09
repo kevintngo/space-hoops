@@ -1,10 +1,7 @@
-// The challenge, offered: in free play, with the player near the rival (and the rival on the ground), a plate low in
-// the middle of the screen says so, with the key to press (F) or, on a touch screen, a button to tap. It is said once
-// to a screen reader each time it comes up. Hidden at any other time (Game.offer is false outside free play).
 import { Game } from '../game/game';
 import { UI } from './state';
 
-const CSS = /* css */ `
+const CSS =  `
 .chal { position: absolute; left: 50%; bottom: calc(5.5rem + var(--sb)); transform: translateX(-50%); display: flex; align-items: center;
   gap: 0.6rem; padding: 0.45rem 0.8rem 0.45rem 0.5rem; font-size: 1rem; color: var(--cream); white-space: nowrap;
   opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
@@ -24,7 +21,6 @@ const CSS = /* css */ `
 let box: HTMLElement | null = null, who: HTMLElement, said: HTMLElement, shown = false;
 
 export const Challenge = {
-  /** Put the plate up (hidden) inside the screens' root, and keep it to the game's offer. */
   init(): void {
     const root = document.getElementById('ui');
     if (!root || box) return;
@@ -44,7 +40,6 @@ export const Challenge = {
     const loop = (): void => { this.frame(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   },
-  /** Show it while the challenge is on offer (and nothing is over the game). */
   frame(): void {
     if (!box) return;
     const on = Game.offer && UI.started && !UI.paused;

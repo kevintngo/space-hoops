@@ -1,6 +1,6 @@
 const FONTS = 'assets/show/fonts/';
 
-export const CSS = /* css */ `
+export const CSS =  `
 @font-face { font-family: 'Inter Tight'; src: url(${FONTS}inter-tight.woff2) format('woff2'); font-weight: 100 900; font-display: block; }
 @font-face { font-family: 'Public Sans'; src: url(${FONTS}public-sans.woff2) format('woff2'); font-weight: 100 900; font-display: block; }
 @font-face { font-family: 'Geist Mono'; src: url(${FONTS}geist-mono.woff2) format('woff2'); font-weight: 100 900; font-display: block; }

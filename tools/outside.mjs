@@ -1,14 +1,3 @@
-// What is outside Bay 07's window: the pictures the station arm and the shuttle are dressed in. Three repeating
-// surfaces (white thermal blanket in panels, solar cells, gold foil) and one sheet of stencilled markings, each drawn
-// once by Nano Banana 3 into art/outside/, then made into what the game reads, in public/assets/props/:
-//   outside-hull.webp    the blanket, repeating (rgb: its colour, as a near-white the vertex colour tints)
-//   outside-cells.webp   the solar cells, repeating
-//   outside-foil.webp    the gold foil's crinkle, repeating (grey: the paint and the light take the colour)
-//   outside-marks.webp   the markings, cut off their magenta and packed into one atlas (colour and alpha); where each
-//                        one is goes to tools/blender/outside-marks.json for tools/blender/stationprops.py
-//
-//   node tools/outside.mjs draw [name ...]   paid ($0.20 a picture): draws those that are missing (--again: draws again)
-//   node tools/outside.mjs build             free: art/outside/*.png -> public/assets/props/outside-*.webp
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -63,13 +52,11 @@ async function draw(name, again) {
   await falBanana(p.prompt, file, { aspect: p.aspect, note: `outside ${name}` });
 }
 
-/** A repeating picture: squared, and (with `seam`) laid over a copy of itself slid half way, mixed so neither join shows. */
 async function tile(name) {
   const p = PICTURES[name], N = p.side;
   const { data } = await sharp(join(SRC, `${name}.png`)).removeAlpha().resize(N, N, { fit: 'cover', kernel: 'lanczos3' }).raw().toBuffer({ resolveWithObject: true });
   let px = new Float32Array(data);
   if (p.seam) {
-    // across, then down: the copy slid half way shows near the picture's edges, the original in its middle
     for (const axis of [0, 1]) {
       const out = new Float32Array(px.length);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

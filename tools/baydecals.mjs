@@ -1,12 +1,3 @@
-// The printed things stuck on the cargo bay's props: placards, labels, plates, dials, posters, boards, lit signs.
-// Each sheet is one picture of many decals on flat magenta, made with Nano Banana 3; tools/baydecals.py cuts the magenta
-// away, crops each decal, and packs the ones named in tools/baydecals.json into one atlas:
-//   public/assets/props/bay-decals.webp   the atlas (colour and alpha)
-//   tools/blender/decals.json             where each decal is in it, for tools/blender/stationprops.py
-//
-//   node tools/baydecals.mjs draw [sheet...]   make the sheets that are missing (art/decals/sheet-<id>.png); --again remakes
-//   node tools/baydecals.mjs cut               cut every sheet into art/decals/cut/<id>-<nn>.png and a numbered contact sheet
-//   node tools/baydecals.mjs pack              pack the atlas from tools/baydecals.json
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';

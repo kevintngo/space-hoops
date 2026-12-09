@@ -1,14 +1,3 @@
-// A character: concept turnaround -> four clean views -> 3D model -> rigged, game-ready GLB. The hero and every rival
-// go through the same four steps; each has its own folder of working files, art/cast/<id>, which starts with one
-// picture, concept.png: the character drawn faceless from the front (faces are painted on in the game).
-//
-//   node tools/cast.mjs <id> views   art/cast/<id>/views.png     (Nano Banana 3 Edit, paid: the concept redrawn as
-//                                                               front, left, back, right in a wide A-pose, one sheet)
-//   node tools/cast.mjs <id> cut     art/cast/<id>/{front,left,back,right}.png   (the sheet cut into four square pictures)
-//   node tools/cast.mjs <id> model   art/cast/<id>/model.glb     (Tripo H3.5 from all four sides at once, paid)
-//   node tools/cast.mjs <id> rig     public/assets/cast/<id>/model.glb, rig.json   (Blender: tools/blender/rig-chibi.py)
-//
-// A step whose output is already on disk is skipped unless --force is given. --height 1.6 sets how tall he stands (m).
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -48,7 +37,6 @@ async function views() {
   console.log(`saved art/cast/${id}/views.png`);
 }
 
-/** Cut the sheet into its figures: runs of columns that are not background, widest four, each set square on white. */
 async function cut() {
   const { data, info } = await sharp(SHEET).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, ink = new Uint32Array(W);
@@ -58,12 +46,10 @@ async function cut() {
     const on = x < W && ink[x] > H * 0.004;
     if (on && x0 < 0) x0 = x; else if (!on && x0 >= 0) { runs.push([x0, x]); x0 = -1; }
   }
-  // (a gap narrower than a hand between two runs is a hand held away from the body, not the space between two figures)
   const joined = [];
   for (const r of runs) { const p = joined[joined.length - 1]; if (p && r[0] - p[1] < W * 0.012) p[1] = r[1]; else joined.push([...r]); }
   const figs = joined.filter((r) => r[1] - r[0] > W * 0.04).sort((a, b) => a[0] - b[0]);
   if (figs.length !== 4) throw new Error(`found ${figs.length} figures on the sheet, not 4: ${JSON.stringify(figs)}`);
-  // every figure is cut to the same height (the sheet's own rows of ink), so the four agree in scale
   let top = H, bot = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 3; if (data[i] < 236 || data[i + 1] < 236 || data[i + 2] < 236) { if (y < top) top = y; if (y > bot) bot = y; } }
   const h = bot - top + 1, side = Math.round(Math.max(h, ...figs.map((f) => f[1] - f[0])) * 1.08);
@@ -71,14 +57,12 @@ async function cut() {
     const w = f[1] - f[0];
     const fig = await sharp(SHEET).extract({ left: f[0], top, width: w, height: h }).toBuffer();
     const out = join(WORK, `${SIDES[k]}.png`);
-    // (sharp resizes before it composites, whatever order they are asked for in: so the square is made first, whole)
     const square = await sharp({ create: { width: side, height: side, channels: 3, background: '#ffffff' } }).composite([{ input: fig, left: Math.round((side - w) / 2), top: Math.round((side - h) / 2) }]).png().toBuffer();
     await sharp(square).resize(1536, 1536).png().toFile(out);
     console.log(`cut ${SIDES[k]}.png (${w} x ${h})`);
   }
 }
 
-/** The four pictures to a textured model: Tripo H3.5, shown every side at once so it has nothing to guess. */
 async function model() {
   const out = join(WORK, 'model.glb');
   if (!force && existsSync(out)) { console.log(`exists art/cast/${id}/model.glb (skipped)`); return; }

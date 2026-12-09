@@ -1,10 +1,7 @@
-// Sparks: bits of hot metal (or of charge) thrown off something. Each is a streak drawn from where it was a moment ago
-// to where it is, so it reads as speed, not as a dot; it cools as it flies (white, then its colour, then a dull glow),
-// falls, bounces off the deck once and goes out. Cold sparks (charge) cool through blue; warm ones (steel) through amber.
 import { AddEquation, CustomBlending, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, ShaderMaterial, Sphere, Vector2, Vector3 } from 'three';
 import { GRAVITY } from '../play/ball';
 
-const VERT = /* glsl */ `
+const VERT =  `
 attribute vec4 iHead, iTail, iTint;
 uniform vec2 uViewport; uniform float uPx;
 varying vec2 vQ; varying float vLen, vW, vHeat; varying vec4 vTint;
@@ -14,7 +11,6 @@ void main(){
   vec2 hv = 0.5*uViewport, hs = h.xy/h.w*hv, ts = t.xy/t.w*hv, d = hs - ts;
   float len = length(d);
   vec2 dir = len > 1e-3 ? d/len : vec2(1., 0.), nrm = vec2(-dir.y, dir.x);
-  // a spark nearer the eye is a little wider, but never much: they are specks, however close
   float w = iTail.w*uPx*clamp(2.5/h.w, 0.7, 1.6);
   float along = position.x;
   vec2 p = mix(ts, hs, along) + dir*(along*2. - 1.)*w + nrm*position.y*w;
@@ -22,7 +18,7 @@ void main(){
   gl_Position = vec4(p/hv*clip.w, clip.z, clip.w);
   vQ = vec2(mix(-w, len + w, along), position.y*w); vLen = len; vW = w; vHeat = iHead.w; vTint = iTint;
 }`;
-const FRAG = /* glsl */ `precision highp float;
+const FRAG =  `precision highp float;
 varying vec2 vQ; varying float vLen, vW, vHeat; varying vec4 vTint;
 vec3 warm(float h){
   vec3 c = mix(vec3(0.), vec3(0.3, 0.05, 0.01), smoothstep(0., 0.22, h));
@@ -38,7 +34,6 @@ vec3 cold(float h){
   return mix(c, vec3(3.4, 3.7, 4.2), smoothstep(0.85, 1.3, h));
 }
 void main(){
-  // a capsule: round at both ends, brightest at its head, fading to its tail
   float dx = max(max(-vQ.x, vQ.x - vLen), 0.), dist = length(vec2(dx, vQ.y));
   float a = 1. - smoothstep(vW*0.25, vW, dist);
   float k = vLen > 0.5 ? clamp(vQ.x/vLen, 0., 1.) : 1.;
@@ -47,16 +42,12 @@ void main(){
   gl_FragColor = vec4(c, 1.);
 }`;
 
-// what is kept of each spark
 const P = 0, V = 3, AGE = 6, LIFE = 7, HEAT = 8, COOL = 9, WIDTH = 10, DRAG = 11, GRAV = 12, REST = 13, TAIL = 14, COLD = 15, HITS = 16, FLICK = 17, SEED = 18, STRIDE = 19;
 
 export interface Spark {
   p: Vector3; v: Vector3; life: number;
-  /** how hot it starts (1.3: white) and how fast it cools (heat lost a second) */
   heat?: number; cool?: number;
-  /** how wide (pixels in a picture 1080 high), how much the air slows it, how hard it falls, how much of its speed a bounce keeps */
   width?: number; drag?: number; grav?: number; bounce?: number;
-  /** how long its streak is, in seconds of its flight */
   tail?: number;
   cold?: boolean;
   flicker?: number;
@@ -72,7 +63,6 @@ export class Sparks {
   readonly uViewport = { value: new Vector2(1920, 1080) };
   readonly uPx = { value: 1 };
   live = 0;
-  /** where the deck is */
   floor = 0;
 
   constructor(cap: number, private rnd: () => number) {
@@ -124,7 +114,6 @@ export class Sparks {
       const px = s[c + P] + vx * dt, pz = s[c + P + 2] + vz * dt;
       let py = s[c + P + 1] + vy * dt;
       if (py < gy && vy < 0) {
-        // once off the deck it bounces; the second time it goes out
         if (s[c + HITS] >= 1 || s[c + REST] <= 0) continue;
         s[c + HITS] = 1; py = gy;
         vy = -vy * s[c + REST]; vx *= 0.6; vz *= 0.6; s[c + HEAT] -= 0.1;
@@ -133,7 +122,6 @@ export class Sparks {
       s[c + V] = vx; s[c + V + 1] = vy; s[c + V + 2] = vz; s[c + P] = px; s[c + P + 1] = py; s[c + P + 2] = pz;
       const o = n * 4, heat = Math.max(0, s[c + HEAT] - s[c + COOL] * age);
       H[o] = px; H[o + 1] = py; H[o + 2] = pz; H[o + 3] = heat + (s[c + COLD] > 0 ? 10 : 0);
-      // the streak: back along its flight, no further than it has come
       const tl = Math.min(s[c + TAIL], age);
       T[o] = px - vx * tl; T[o + 1] = py - vy * tl; T[o + 2] = pz - vz * tl; T[o + 3] = s[c + WIDTH];
       const life = s[c + LIFE];

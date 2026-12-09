@@ -2,7 +2,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-/** While developing: the page may hand a picture of itself to be kept in art/review/shots (see `hoops.keep` in main.ts). */
 const shots = (): Plugin => ({
   name: 'shots',
   apply: 'serve',

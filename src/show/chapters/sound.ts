@@ -7,12 +7,9 @@ import { S } from './kit';
 
 const SFX = 'ElevenLabs Sound Effects v3';
 
-/** The sound board: the game's real recordings, played through its own Sound calls (let through the presentation's hush
- *  for as long as each lasts). Grouped by what makes them: the ball, the players, Rook, the game. */
 export function sounds(): Chapter {
   const rimAt = new Vector3();
   const rim = (): Vector3 => rimAt.set(0, Court.dims.rim.y + 0.1, Court.dims.rim.r);
-  // (the first of each group carries the group's name, in bold)
   const pad = (label: string, hear: number, go: () => void, group?: string): ChipSpec => ({ label, group, do: () => { Sound.let(hear); go(); } });
 
   return {
@@ -29,7 +26,7 @@ export function sounds(): Chapter {
           pad('Bounce', 1, () => Sound.bounce(0.85), 'The ball'),
           pad('Rim', 1.2, () => Sound.rim(0.85)),
           pad('Board', 1, () => Sound.board(0.85)),
-          pad('Net', 1, () => Sound.net(true, 1)),
+          pad('Net', 1, () => Sound.net(1)),
           pad('Step', 0.8, () => Sound.step(0.9), 'The players'),
           pad('Squeak', 0.8, () => Sound.squeak()),
           pad('Jump', 0.8, () => Sound.jump()),

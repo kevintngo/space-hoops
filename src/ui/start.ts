@@ -1,7 +1,3 @@
-// The title, over the hall itself (the slow camera is cinema.ts): the logo high in the middle, and under it one thing to
-// do, PLAY, with the controls and the settings quietly beside. Any key or a tap begins (and so lets the browser start
-// the sound). A key that moves him moves him at once; any other only begins, so the first press is never a wasted shot.
-// Controls and Settings open the pause menu's own pages; leaving them comes back here.
 import { Input } from '../core/input';
 import { Sound } from '../core/sound';
 import { Gate } from '../show/gate';
@@ -13,11 +9,8 @@ const MOVES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', '
 let card: HTMLElement;
 
 export const Start = {
-  /** told once play begins */
   onGo: (): void => {},
-  /** Controls or Settings was chosen: open that page (and come back to `from` after) */
   onPage: (_page: 'controls' | 'settings', _from: HTMLElement): void => {},
-  /** a page opened from here is up: keys belong to it */
   busy: (): boolean => false,
 
   init(into: HTMLElement): void {
@@ -46,7 +39,6 @@ export const Start = {
     into.appendChild(card);
     fallback(card);
     Input.off = true;
-    // (the entrance: the logo settles, then what can be done fades up; at once with reduced motion)
     requestAnimationFrame(() => card.classList.add('in'));
     card.querySelector<HTMLElement>('.play')!.focus({ preventScroll: true });
 
@@ -62,9 +54,7 @@ export const Start = {
       if (UI.started || this.busy() || Gate.on) return;
       if (e instanceof KeyboardEvent) {
         if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
-        // (Enter or Space on Controls or Settings is that button's, not the knock on the door)
         if (more(e.target) && (e.key === 'Enter' || e.key === ' ')) return;
-        // a step goes straight to the game; anything else (a shot, a jump) is only the knock on the door
         if (MOVES.has(e.code)) Input.off = false; else { e.preventDefault(); window.setTimeout(() => { Input.off = false; }, 0); }
       } else {
         if (more(e.target)) return;

@@ -17,7 +17,6 @@ export function rook(): Chapter {
   const look = choose<Look>('mech-concept');
   const face = choose<Mood | ''>('');
   const apart = new Apart();
-  /** Rook stands here, facing the eye; what he came from stands to his right as he faces it */
   const ROOK = new Vector3(1.0, 0, 6.2), LEFT = new Vector3(-0.62, 0, 6.05);
   const SEE = 0.18;
 
@@ -69,7 +68,6 @@ export function rook(): Chapter {
           const r = Game.rival;
           apart.bind(r?.body.armor ?? null); apart.reset();
           if (r) mood(r.body, 'neutral', 0);
-          // (his eyes follow the ball: the put-away ball, out of sight, is held where the eye is, so he looks at us)
           if (Ball.held && !Ball.mesh.visible) Ball.pos.set(0.15, 1.3, 10.2);
           const s = Hall.get('mech-raw') as Sculpture | undefined;
           if (s) { s.yaw = 0.5; s.yawV = 0; }

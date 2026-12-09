@@ -7,16 +7,13 @@ import type { Intent } from '../../play/baller';
 import type { Chapter, ChipSpec } from '../types';
 import { S, head, rival } from './kit';
 
-/** the hero's mark, facing the rim; Rook guards him from between him and the rim, this far off (m) */
 const MARK = new Vector3(0.3, 0, 6.9), GAP = 1.2;
-/** a slide: the hero goes this far to one side and the other (m), at this share of a jog, and when (s) */
 const WIDE = 1.3, SLOW = 0.4, OUT = 1.2, BACK = 2.8, HOME = 3.6;
 
 export function move(): Chapter {
   const goal = MARK.clone();
   let slide = -1, shot = -1, jumpAt = -1, jab = false, bare = 0, clock = 0;
 
-  /** the hero: to his mark (or along a slide), facing the rim, moves left to the Director */
   const drive = (out: Intent): void => {
     const h = Game.hero;
     h.faceTo = Math.atan2(-h.pos.x, -h.pos.z);
@@ -26,7 +23,6 @@ export function move(): Chapter {
     const k = Math.min(slide >= 0 ? SLOW : 0.7, d / 1.0);
     out.x = (dx / d) * k; out.z = (dz / d) * k; out.sprint = false;
   };
-  /** Rook: between the hero and the rim, square to him, his stance and hands those of a man guarding */
   const guard = (out: Intent): void => {
     const h = Game.hero, r = Game.rival;
     if (!r) return;
@@ -36,7 +32,6 @@ export function move(): Chapter {
     if (d > 0.08 && r.act === 'free') { const k = Math.min(0.5, d / 0.6); out.x = (dx / d) * k; out.z = (dz / d) * k; }
     r.faceTo = Math.atan2(h.pos.x - r.pos.x, h.pos.z - r.pos.z);
     if (jumpAt >= 0 && clock >= jumpAt) { out.tap.jump = true; jumpAt = -1; }
-    // (the jab goes at the ball: the hero's left hand is Rook's right)
     if (jab && r.act === 'free') { out.tap[h.hand > 0 ? 'right' : 'left'] = true; jab = false; }
   };
 
@@ -81,9 +76,7 @@ export function move(): Chapter {
             goal.set(MARK.x + (slide < OUT ? WIDE : slide < BACK ? -WIDE : 0), 0, MARK.z);
             if (slide > HOME) slide = -1;
           }
-          // the contest: Rook goes up a beat after the hero does, to be at the top of his jump as the ball leaves
           if (shot >= 0) { if (h.act === 'shoot') { jumpAt = clock + 0.32; shot = -1; } else if ((shot += dt) > 1.5) shot = -1; }
-          // (the ball back in his hands a while after a shot, so Rook has a man with the ball to guard)
           bare = h.has || h.act !== 'free' ? 0 : bare + dt;
           if (bare > 2.2) { Free.hand(); bare = 0; }
         },

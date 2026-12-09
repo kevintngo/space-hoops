@@ -1,12 +1,6 @@
-// Fire: flame and smoke as camera-facing sprites, one instanced mesh. Each sprite is a ragged ball of domain-warped noise
-// that licks upward as it lives; its heat runs it down a blackbody ramp (white, yellow, orange, deep red) and, as it
-// cools, soot takes over at its edges. One blend does both: the flame is added (alpha 0) and the soot darkens what lies
-// behind it (premultiplied: out = src + dst*(1 - a)). The smoke is drawn first, the flames over it.
-// Sprites thin out where they meet the deck, and are drawn from a little in front of themselves so the hoop does not
-// cut them in two.
 import { AddEquation, CustomBlending, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, Vector3 } from 'three';
 
-const VERT = /* glsl */ `
+const VERT =  `
 attribute vec4 iPos, iA, iB;
 varying vec2 vQ; varying vec4 vA, vB; varying float vY;
 void main(){
@@ -22,12 +16,11 @@ void main(){
   gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.);
   vQ = position.xy; vA = iA; vB = iB; vY = p.y + (w.y - c.y)/max(s, 1e-4)*size;
 }`;
-const FRAG = /* glsl */ `precision highp float;
+const FRAG =  `precision highp float;
 varying vec2 vQ; varying vec4 vA, vB; varying float vY;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0.5, s = 0.; for (int i = 0; i < OCT; i++){ s += a*vn(p); p = p*2.03 + vec2(17.1, 9.2); a *= 0.5; } return s/(1. - pow(0.5, float(OCT))); }
-// a blackbody, more or less: deep red, orange, yellow, white, and brighter all the way
 vec3 bb(float t){
   t = max(t, 0.);
   vec3 c = vec3(1.5, 0.26, 0.04)*smoothstep(0.06, 0.42, t);
@@ -43,45 +36,33 @@ void main(){
   p.y -= age*1.7;
   vec2 w = vec2(fbm(p + vec2(0., age*0.7)), fbm(p + vec2(5.2, 1.3) - vec2(age*0.5, 0.)));
   float n = fbm(p*1.15 + (w - 0.5)*2.4);
-  // a ragged ball, its tongues up
   float edge = r + (0.5 - n)*1.05 - vQ.y*0.14;
   float dens = 1. - smoothstep(0.22, 0.8, edge);
   if (dens <= 0.003) discard;
   float heat = vB.x, soot = vB.y, a = vB.z;
   float core = 1. - smoothstep(-0.1, 0.7, edge);
   float t = heat*(0.3 + 0.9*core)*(0.6 + 0.8*n);
-  if (vB.w > 0.) t = min(t, vB.w);                 // kept below white (calm)
+  if (vB.w > 0.) t = min(t, vB.w);
   float ground = smoothstep(0., 0.22, vY);
   vec3 fire = bb(t)*dens*a*ground;
   float sa = soot*dens*a*ground*(1. - smoothstep(0.2, 0.75, t))*0.92;
   gl_FragColor = vec4(fire + vec3(0.03, 0.026, 0.024)*sa, sa);
 }`;
 
-// what is kept of each
 const P = 0, V = 3, DELAY = 6, AGE = 7, LIFE = 8, S0 = 9, S1 = 10, EASE = 11, ROT = 12, SPIN = 13, SEED = 14, HEAT = 15, COOL = 16, SOOT = 17, SOOTAT = 18,
   A = 19, IN = 20, OUT = 21, BUOY = 22, DRAG = 23, ROLL = 24, CX = 25, CZ = 26, RR = 27, PULL = 28, CAP = 29, STRIDE = 30;
 
-/** One flame or puff of smoke. Filled in place and handed to `spawn` (it is copied, so one can be used for all). */
 export interface Flame {
   p: Vector3; v: Vector3;
   life: number; delay: number;
-  /** its radius (m) at first and at last, and how early it grows (1: evenly; 3: fast then slow) */
   s0: number; s1: number; ease: number;
-  /** turned (rad), and turning (rad/s): a fireball rolls */
   rot: number; spin: number;
-  /** how hot at first (1.3: white; 0.9: yellow; 0.5: orange-red), and how fast it cools over its life */
   heat: number; cool: number;
-  /** how much soot it turns to, and when (a share of its life; below 0, from the start) */
   soot: number; sootAt: number;
-  /** how strong, how long to come up (s), how its fade goes (1: evenly; 2: early) */
   a: number; fadeIn: number; fade: number;
-  /** it rises (m/s²) and is slowed by the air (1/s) */
   buoy: number; drag: number;
-  /** the middle of a fireball rises faster than its rim, so it rolls up into a cap: how much faster (m/s²), round where, how wide */
   roll: number; cx: number; cz: number; rr: number;
-  /** how far in front of itself it is drawn, as a share of its size */
   pull: number;
-  /** the hottest it may look (0: no limit; 0.78: orange-yellow, never white) */
   cap: number;
 }
 
@@ -92,7 +73,6 @@ export class Fire {
   private geo = new InstancedBufferGeometry();
   private aPos: InstancedBufferAttribute; private aA: InstancedBufferAttribute; private aB: InstancedBufferAttribute;
   private attrs: InstancedBufferAttribute[];
-  /** sprites drawn this frame only (the ball's own fire), laid in by `once` */
   private extra: Float32Array; private nx = 0;
   live = 0;
 
@@ -132,7 +112,6 @@ export class Fire {
     s[b + ROLL] = o.roll; s[b + CX] = o.cx; s[b + CZ] = o.cz; s[b + RR] = Math.max(0.05, o.rr); s[b + PULL] = o.pull; s[b + CAP] = o.cap;
   }
 
-  /** A sprite for this frame only (the fire on the ball, which goes where the ball goes). */
   once(p: Vector3, size: number, rot: number, age: number, seed: number, heat: number, soot: number, a: number, pull: number, cap = 0): void {
     if (this.nx >= 4) return;
     const e = this.extra, o = this.nx++ * 12;
@@ -165,7 +144,6 @@ export class Fire {
       if (s[c + P + 1] < 0.04) { s[c + P + 1] = 0.04; if (s[c + V + 1] < 0) s[c + V + 1] *= -0.2; }
     }
     this.live = n;
-    // the smoke first, then the flames over it, then the ball's own
     const X = this.aPos.array as Float32Array, YA = this.aA.array as Float32Array, YB = this.aB.array as Float32Array;
     let shown = 0;
     for (let pass = 0; pass < 2; pass++) {

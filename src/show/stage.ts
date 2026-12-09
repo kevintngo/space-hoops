@@ -37,7 +37,7 @@ const PLAN: Record<Move, string[]> = {
 };
 const LOOK_KEYS = Object.keys(Look).filter((k) => typeof (Look as Record<string, unknown>)[k] === 'boolean' || typeof (Look as Record<string, unknown>)[k] === 'number') as LookKey[];
 
-export const Director = {
+const Director = {
   goal: null as null | { x: number; z: number; fx: number; fz: number; run: boolean },
   ask: null as Move | null,
   held: 0,
@@ -84,7 +84,6 @@ export const Director = {
 };
 
 let saved: Saved | null = null;
-/** the players, the ball and the game held still (Stagehand.pose): the presentation still draws */
 let frozen = false;
 
 export const Stagehand = {
@@ -136,7 +135,7 @@ export const Stagehand = {
     saved = null;
     const h = Game.hero, r = Game.rival;
     Director.reset();
-    Fx.test('stop');
+    Fx.settle();
     for (const k of LOOK_KEYS) (Look as Record<string, unknown>)[k] = s.look[k];
     const g = GRADE;
     g.uExposure.value = s.grade.exposure; g.uVignette.value = s.grade.vignette; g.uSoft.value = s.grade.soft; g.uBloom.value = s.grade.bloom;
@@ -181,8 +180,6 @@ export const Stagehand = {
   },
 
   frame(dt: number): void { if (!frozen) Game.frame(dt); },
-  /** (a step's own) Set something going, run the game on from there for `secs` (at 1/60 s, at once), and hold it
-   *  there: a frozen moment. Until `unfreeze` (and on `give`) nothing on the court moves. */
   pose(setup: () => void, secs: number): void {
     frozen = false;
     setup();
@@ -205,17 +202,13 @@ export const Stagehand = {
     r.faceTo = Math.atan2(fx - x, fz - z);
   },
   move(m: Move): void { Director.ask = m; },
-  /** (a step's own) more for the hero after the Director, each frame (null: the Director alone, as the show has it) */
   steer(f: ((out: Intent, dt: number) => void) | null): void {
     if (!saved) return;
     Game.pilot = f ? (out, dt) => { Director.pilot(out, dt); f(out, dt); } : (out, dt) => Director.pilot(out, dt);
   },
-  /** (a step's own) a mind for the rival: what he is asked to do each frame, written over the stillness the show gives
-   *  him (null: he stands, as in the rest of the show) */
   mind(f: ((out: Intent, dt: number) => void) | null): void {
     const r = Game.rival;
     if (!r) return;
-    // (he is shown the hero's ball, not his own put-away one, so his eyes, hands and contest go to it; he may not take it)
     if (f) r.frame = (dt, time) => {
       f(r.intent, dt);
       const swap = Free.swapped;

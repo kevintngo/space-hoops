@@ -1,4 +1,3 @@
-"""Cut the garden's sheets off their key colour, pack the named items into an atlas and make its normal map: see tools/plants.mjs."""
 import glob
 import json
 import os
@@ -25,23 +24,20 @@ def smooth(a, b, x):
 
 
 def key(rgb, ground):
-    """The ground out: how solid each pixel is, and its colour with the ground's spill taken back out of the edges."""
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     if ground == 'magenta': m = np.minimum(r, b) - g; spill_ch = (0, 2)
-    else: m = np.minimum(g, b) - r; spill_ch = (1, 2)            # cyan
+    else: m = np.minimum(g, b) - r; spill_ch = (1, 2)
     a = 1.0 - smooth(45.0, 120.0, m)
-    spill = np.clip(m, 0.0, 255.0)                               # (the painted outlines are tinged by the ground too)
+    spill = np.clip(m, 0.0, 255.0)
     out = rgb.copy()
     for c in spill_ch: out[..., c] -= spill
     return a, np.clip(out, 0.0, 255.0)
 
 
 def bleed(rgb, a):
-    """Colour under the clear and the half-clear pixels: that of the nearest wholly solid one, so no fringe of the ground
-    shows at the cut or when the picture is shrunk."""
     solid = a > 0.92
     if not solid.any(): return rgb
-    core = ndimage.binary_erosion(solid, iterations=4)                # (from inside the painted outline, not from it)
+    core = ndimage.binary_erosion(solid, iterations=4)
     if not core.any(): core = solid
     idx = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
     out = rgb[idx[0], idx[1]]
@@ -111,12 +107,10 @@ def resize(im, scale):
 
 
 def normals(px):
-    """A normal map from the painted colour: the veins (paler than the blade) pressed in, the blade's painted shading as a
-    gentle crumple, flat where the item is clear. Green runs down the picture (the way the model's v runs)."""
     rgb = px[..., :3] / 255.0; a = px[..., 3] / 255.0
     lum = rgb @ np.array([0.3, 0.55, 0.15])
-    fine = ndimage.gaussian_filter(lum, 0.8) - ndimage.gaussian_filter(lum, 5.0)       # veins and blisters
-    broad = ndimage.gaussian_filter(lum, 3.0) - ndimage.gaussian_filter(lum, 18.0)     # the painted crumple
+    fine = ndimage.gaussian_filter(lum, 0.8) - ndimage.gaussian_filter(lum, 5.0)
+    broad = ndimage.gaussian_filter(lum, 3.0) - ndimage.gaussian_filter(lum, 18.0)
     h = (-fine * 5.0 + broad * 2.0) * ndimage.gaussian_filter(a, 1.5)
     gy, gx = np.gradient(h)
     n = np.dstack([-gx * 6.0, -gy * 6.0, np.ones_like(h)])
@@ -132,7 +126,7 @@ def pack():
         name, scale = spec[0], spec[1]
         im = Image.open(os.path.join(CUT, cell + '.png')).convert('RGBA')
         if len(spec) > 2 and spec[2]: im = im.transpose(Image.FLIP_LEFT_RIGHT)
-        if len(spec) > 3 and spec[3]:                                   # washed out: the ground's tint off fine strands
+        if len(spec) > 3 and spec[3]:
             px = np.asarray(im, dtype=np.float32); l = px[..., :3] @ np.array([0.3, 0.55, 0.15])
             px[..., :3] = l[..., None] * np.array([1.0, 0.97, 0.88]) * 1.08
             im = Image.fromarray(px.round().clip(0, 255).astype(np.uint8))

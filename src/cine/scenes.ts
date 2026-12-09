@@ -1,89 +1,52 @@
-// The two cut scenes, shot by shot. A shot is a move through a few keys (where the camera stands, what it looks at,
-// the lens, the focus), timed by a curve that leaves and arrives at a chosen speed, with a little hand-held life on
-// top. Keys are worked out from where the players really are when the shot begins, so the frames hold whatever the
-// game has done; a key may also be the title's camera as the scene took over, or the game's own camera this frame
-// (a scene that ends on it settles there with no cut).
-//
-//   intro      1  THE BAY     from the title's view, a rising push down the hall toward the great window: the hoop
-//                             passes under, the station outside comes up in the frame
-//              2  ROOK        cut on his shot: from low behind the hoop, the ball drops through the chain net toward
-//                             the lens and the focus racks out to him following through at the line
-//              3  THE PLAYER  low beside him at the ball, then up and round behind him as the court opens ahead: it
-//                             settles into the game's camera and play is his
-//   challenge  A  STEP UP     a hard cut in over his shoulder and a fast push that brakes on Rook (a speed ramp)
-//              B  THE VISOR   cut on the move to Rook's visor, close, as his face changes; his name plate
-//              C  FACE-OFF    a low wide two-shot across the key, the hoop between them; out on a hard cut
 import { Vector3 } from 'three';
 import { mood } from '../cast/visor';
 import type { Baller } from '../play/baller';
 
-export interface Pose { p: Vector3; a: Vector3; tv: number; focus?: number }
+interface Pose { p: Vector3; a: Vector3; tv: number; focus?: number }
 export interface Key { p: Vector3; a: Vector3; tv: number; roll: number; focus: number; reach: number; soft: number }
 export interface Ctx {
   hero: Baller; rival: Baller | null;
-  /** the camera as the scene took over; the game's camera this frame */
   start: Pose; game: Pose;
-  /** the level's own far-softening (restored after) */
   reach: number; soft: number;
-  /** a lens (mm) as the canvas' half-height tangent, on this screen */
   lens(mm: number): number;
 }
-export interface Shot {
+interface Shot {
   name: string;
   len: number;
-  /** speed leaving the first key and arriving at the last (see lens.ts `timing`) */
   v0: number; v1: number;
-  /** how much it is held by hand (radians at the wander's peak) */
   hand: number;
   keys(c: Ctx): Key[];
-  /** called once as the shot begins; and every frame of it, with how far through it is (0..1) */
   enter?(c: Ctx): void;
   during?(c: Ctx, u: number): void;
-  /** fades from and to dark (s), for the reduced-motion cut */
   fadeIn?: number; fadeOut?: number;
-  /** the name plate's coming and going, by the shot's 0..1 */
   plate?: (u: number) => number;
 }
 export interface Scene {
   shots: Shot[];
-  /** it ends on the game's camera with no cut (else: a hard cut out) */
   lands: boolean;
-  /** things set going at a time in the scene (once each) */
   cues?: { t: number; go: () => void }[];
 }
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
-const RIM = V(0, 2.8, 0);
-/** a key; focus defaults to the aim point's distance, the far-softening to a shallow one */
 function K(c: Ctx, p: Vector3, a: Vector3, mm: number | { tv: number }, o: { roll?: number; focus?: number | Vector3; reach?: number; soft?: number } = {}): Key {
   const f = o.focus instanceof Vector3 ? p.distanceTo(o.focus) : o.focus ?? p.distanceTo(a);
   return { p, a, tv: typeof mm === 'number' ? c.lens(mm) : mm.tv, roll: o.roll ?? 0, focus: f, reach: o.reach ?? 9, soft: o.soft ?? 1 };
 }
 const fromPose = (c: Ctx, s: Pose, o: { reach?: number; soft?: number } = {}): Key => K(c, s.p.clone(), s.a.clone(), { tv: s.tv }, { reach: o.reach ?? c.reach, soft: o.soft ?? c.soft });
-/** the game's camera, live, with the level's own focus */
 const gameKey = (c: Ctx): Key => K(c, c.game.p.clone(), c.game.a.clone(), { tv: c.game.tv }, { focus: c.game.focus, reach: c.reach, soft: c.soft });
 
-/** where a player faces, flat, and his right hand */
 function facing(b: Baller): { f: Vector3; r: Vector3 } {
   const f = V(Math.sin(b.yaw), 0, Math.cos(b.yaw));
   return { f, r: V(-f.z, 0, f.x) };
 }
 
-/** Each shot's keys are worked out once, as it begins (the players placed then); the game's key stays live. */
 function once(make: (c: Ctx) => (c: Ctx) => Key[]): (c: Ctx) => Key[] {
   let made: ((c: Ctx) => Key[]) | null = null;
   return (c) => (made ??= make(c))(c);
 }
 
-// ---------------------------------------------------------------- intro
-
-/** `shoot()`: Rook takes a free throw now (seconds until it reaches the rim; not above 0 if he cannot). */
 export function intro(calm: boolean, shoot: () => number): Scene {
-  // the first cut falls a beat before his ball reaches the rim, so it is seen to drop: he is set shooting so that it
-  // does (a free throw reaches the rim about 1.6 s after it is begun)
   const t1 = 2.3, cues = calm ? [] : [{ t: t1 + 0.4 - 1.58, go: () => { shoot(); } }];
-  // ---- 2: Rook, from behind the hoop at the rim's own height, looking out through the chain net at him: the net
-  // close above, him small and far below it until the focus racks out to him
   const rook = (still: boolean) => once((c: Ctx) => {
     const R = c.rival ? c.rival.pos.clone().setY(0) : V(0, 0, 4.2);
     const d = V(R.x, 0, Math.max(R.z, 1.5)).normalize(), side = V(d.z, 0, -d.x);
@@ -99,8 +62,6 @@ export function intro(calm: boolean, shoot: () => number): Scene {
       ? [K(cc, p0, a1, mm, { focus: chest, reach: 8 })]
       : [K(cc, p0, a0, mm, { focus: 2.6, reach: 3 }), K(cc, p0.clone().lerp(p1, 0.45), a0.clone().lerp(a1, 0.4), mm * 1.04, { focus: 2.8, reach: 3 }), K(cc, p1, a1, mm * 1.1, { focus: chest, reach: 9 })];
   });
-  // ---- 3: the player: in profile at his right, low, the ball at his hand; then round behind him and up, the court
-  // opening ahead, into the game's own camera
   const hero = (still: boolean) => once((c: Ctx) => {
     const H = c.hero.pos.clone().setY(0), { f, r } = facing(c.hero);
     const p0 = H.clone().addScaledVector(r, 2.6).addScaledVector(f, 1.25).setY(0.68);
@@ -137,17 +98,12 @@ export function intro(calm: boolean, shoot: () => number): Scene {
   };
 }
 
-// ---------------------------------------------------------------- challenge
-
-/** Where the two stand for it: across the key, face to face, the hoop between them as the low camera sees it. */
 export const FACE = { hero: [-1.05, 5.4] as [number, number], rival: [1.05, 5.4] as [number, number] };
 
 export function challenge(calm: boolean): Scene {
-  // the pair: from him to Rook (u), and the side the cameras keep to (s: his back is to the left of the frame)
   const pair = (c: Ctx) => {
     const H = c.hero.pos.clone().setY(0), R = (c.rival?.pos ?? V(H.x + 2, 0, H.z)).clone().setY(0);
     const u = R.clone().sub(H).normalize(), s = V(-u.z, 0, u.x);
-    // (the cameras' side is the one toward half court, so the hoop is behind the pair)
     if (s.z < 0) s.negate();
     return { H, R, u, s, M: H.clone().lerp(R, 0.5) };
   };
@@ -173,12 +129,8 @@ export function challenge(calm: boolean): Scene {
     return (cc) => still ? [K(cc, p1, a1, 24, { focus: M, reach: 8 })] : [K(cc, p0, a0, 22, { focus: M, reach: 8 }), K(cc, p1, a1, 24, { focus: M, reach: 8 })];
   });
   const name = (u: number): number => Math.min(1, Math.max(0, (u - 0.18) / 0.22));
-  // his visor keeps a level look while the player steps up, and snaps to its game face (the flash, the scan) as the
-  // close-up cuts in
   const snap = (c: Ctx): void => { if (c.rival) mood(c.rival.body, 'challenge', 2.9); };
   const level = (c: Ctx): void => { if (c.rival) mood(c.rival.body, 'focused', 1.3); };
-  // on the cut to the face-off Rook drops into his guard (a hand up on the side of the ball, a little lower), as a
-  // defender does in the game (play/baller.ts reads `guard`; nothing sets it outside a game, so it holds as set here)
   const stance = (c: Ctx, u: number): void => { if (c.rival) c.rival.guard = Math.min(1, u / 0.12); };
 
   if (calm) return {
@@ -197,4 +149,3 @@ export function challenge(calm: boolean): Scene {
     ],
   };
 }
-export { RIM };

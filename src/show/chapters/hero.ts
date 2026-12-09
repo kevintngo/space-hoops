@@ -9,7 +9,6 @@ import { S, choose, head, hero as him, joint } from './kit';
 const PIC = 'assets/show/pic/';
 type Face = 'calm' | 'aim' | 'joy' | 'strain' | 'wow' | 'cool';
 
-/** The hero, one sheet in: the four clean views Tripo was given, beside him. */
 export function sheet(): Chapter {
   const AT: [number, number, number] = [-0.95, 1.22, 5.4];
   return {
@@ -33,7 +32,6 @@ export function sheet(): Chapter {
   };
 }
 
-/** Picture to mesh: Tripo's five million triangles against the game's thirty thousand, close enough to count. */
 export function mesh(): Chapter {
   const mode = choose<Mode>('wire');
   const RAW = new Vector3(-0.85, 0, 5.4), GAME = new Vector3(0.65, 0, 5.4);
@@ -77,7 +75,6 @@ export function mesh(): Chapter {
   };
 }
 
-/** A skeleton, cartoon shading and a painted face: what makes the body a character. */
 export function face(): Chapter {
   const mood = choose<Face>('calm');
   let toon = 1, bones = true;

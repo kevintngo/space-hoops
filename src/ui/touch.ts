@@ -1,11 +1,8 @@
-// Thumbs: a stick wherever the left thumb lands on the left of the screen (Input.stick), the moves as buttons under
-// the right thumb (Input.set, as keys would), and a drag anywhere else to look round (Input.turn).
 import { Input } from '../core/input';
 
-const R = 56;               // how far (px) the stick is pushed to be pushed all the way
-const LOOK = 1.5;           // a finger turns the eye a little faster than a mouse does
+const R = 56;
+const LOOK = 1.5;
 const BUTTONS: [string, string, string][] = [
-  // [what it asks of Input, class, label]
   ['shoot', 'shoot', 'Shoot'], ['jump', 'jump', 'Jump'], ['left', 'left', '◀'], ['right', 'right', '▶'],
   ['back', 'back', 'Back'], ['pump', 'pump', 'Fake'], ['sprint', 'sprint', 'Run'],
 ];
@@ -20,7 +17,6 @@ export const Touch = {
     into.appendChild(box);
     const pad = box.querySelector<HTMLElement>('.pad')!, ring = box.querySelector<HTMLElement>('.ring')!, nub = box.querySelector<HTMLElement>('.nub')!;
 
-    // the stick: centred where the thumb comes down
     let id = -1, ox = 0, oy = 0;
     pad.addEventListener('pointerdown', (e) => {
       if (id >= 0) return;
@@ -41,7 +37,6 @@ export const Touch = {
     const let_ = (e: PointerEvent): void => { if (e.pointerId !== id) return; id = -1; Input.stick = null; box.classList.remove('held'); };
     pad.addEventListener('pointerup', let_); pad.addEventListener('pointercancel', let_);
 
-    // the buttons: held while a finger is on them
     box.querySelectorAll<HTMLElement>('.tbtn').forEach((b) => {
       const k = b.dataset.k!;
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); Input.set(k, true); });
@@ -50,7 +45,6 @@ export const Touch = {
       b.addEventListener('contextmenu', (e) => e.preventDefault());
     });
 
-    // looking: a finger dragged on the picture itself
     let look = -1, lx = 0, ly = 0;
     canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' || look >= 0) return;

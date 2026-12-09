@@ -1,17 +1,11 @@
-// The mark painted on the deck: art/brand/fal-logo.svg (the symbol and the wordmark, as published, one colour)
-// drawn into public/assets/levels/station/fal-mark.png, a picture of numbers rather than of colour:
-//   red   how much of the texel the mark covers (0..1)
-//   green how far the texel is from the mark's edge: 0.5 on the edge, more inside, less outside, 48 texels each way
-// The picture is 2048 by 960 and the mark sits in the middle of it with room all round, so the edge distance is whole.
-//   node tools/floormark.mjs
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from './lib/fal.mjs';
 
-const W = 2048, H = 960, BIG = 4;                                    // drawn four times the size, for the distances
-const PAD = 40, VW = 632 + PAD*2, VH = VW*H/W, PY = (VH - 254)/2;    // the logo is 632 by 254
+const W = 2048, H = 960, BIG = 4;
+const PAD = 40, VW = 632 + PAD*2, VH = VW*H/W, PY = (VH - 254)/2;
 const src = await readFile(join(ROOT, 'art/brand/fal-logo.svg'), 'utf8');
 const body = src.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/fill="black"/g, 'fill="white"');
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*BIG}" height="${H*BIG}" viewBox="${-PAD} ${-PY} ${VW} ${VH}"><rect x="${-PAD}" y="${-PY}" width="${VW}" height="${VH}" fill="black"/>${body}</svg>`;

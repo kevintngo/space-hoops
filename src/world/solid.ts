@@ -1,13 +1,9 @@
-// What is solid. The ball bounces off these, and the player is kept out of the larger ones. They are the simple
-// shapes the model was built from (boxes, posts, one ring), set down from the same measurements.
 import { Vector3 } from 'three';
 import type { Dims } from '../levels/types';
 
-/** what a thing sounds like when struck, and how it gives */
-export type Stuff = 'floor' | 'board' | 'rim' | 'steel' | 'wall' | 'fence' | 'wood' | 'pad' | 'field';
+export type Stuff = 'floor' | 'board' | 'rim' | 'steel' | 'wall' | 'pad' | 'field';
 const BOUNCE: Record<Stuff, [number, number]> = {
-  //        how much speed comes back, how much it grips
-  floor: [0.74, 0.55], board: [0.62, 0.35], rim: [0.56, 0.3], steel: [0.5, 0.3], wall: [0.6, 0.45], fence: [0.3, 0.5], wood: [0.5, 0.5], pad: [0.3, 0.6], field: [0.62, 0.2],
+  floor: [0.74, 0.55], board: [0.62, 0.35], rim: [0.56, 0.3], steel: [0.5, 0.3], wall: [0.6, 0.45], pad: [0.3, 0.6], field: [0.62, 0.2],
 };
 interface Box { lo: Vector3; hi: Vector3; stuff: Stuff }
 interface Bar { a: Vector3; b: Vector3; r: number; stuff: Stuff }
@@ -19,14 +15,10 @@ export const Solid = {
   boxes: [] as Box[],
   bars: [] as Bar[],
   rimY: 0, rimR: 0, rimT: 0,
-  /** where the player may stand: x within +-this, z between these */
   walk: { x: 0, z0: 0, z1: 0 },
-  /** round things the player walks round: x, z, radius */
   posts: [] as [number, number, number][],
-  /** square things the player walks round: x0, z0, x1, z1 */
   blocks: [] as [number, number, number, number][],
 
-  /** Take a level's solid things (they are listed in its court.json by the script that built it). */
   init(d: Dims): void {
     this.boxes = d.solid.boxes.map(([x0, y0, z0, x1, y1, z1, stuff]) => ({ lo: new Vector3(x0, y0, z0), hi: new Vector3(x1, y1, z1), stuff: stuff as Stuff }));
     this.bars = d.solid.bars.map(([ax, ay, az, bx, by, bz, r, stuff]) => ({ a: new Vector3(ax, ay, az), b: new Vector3(bx, by, bz), r, stuff: stuff as Stuff }));
@@ -36,10 +28,6 @@ export const Solid = {
     this.posts = d.solid.posts; this.blocks = d.solid.blocks;
   },
 
-  /**
-   * Is a ball of radius `r` at `p` inside anything (the ground included)? Returns the deepest thing it is in: which
-   * way is out, how far, and how that thing bounces. The answer is one object, reused: read it before asking again.
-   */
   probe(p: Vector3, r: number): Touch | null {
     let deep = 0;
     const set = (nx: number, ny: number, nz: number, depth: number, stuff: Stuff): void => {
@@ -52,7 +40,6 @@ export const Solid = {
       const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz, l2 = dx * dx + dy * dy + dz * dz;
       if (l2 >= r * r) continue;
       if (l2 > 1e-10) { const l = Math.sqrt(l2); set(dx / l, dy / l, dz / l, r - l, b.stuff); continue; }
-      // its middle is inside the box: out by the nearest face
       const ex = Math.min(p.x - b.lo.x, b.hi.x - p.x), ey = Math.min(p.y - b.lo.y, b.hi.y - p.y), ez = Math.min(p.z - b.lo.z, b.hi.z - p.z);
       if (ex <= ey && ex <= ez) set(p.x - b.lo.x < b.hi.x - p.x ? -1 : 1, 0, 0, ex + r, b.stuff);
       else if (ey <= ez) set(0, p.y - b.lo.y < b.hi.y - p.y ? -1 : 1, 0, ey + r, b.stuff);
@@ -65,7 +52,6 @@ export const Solid = {
       const dx = p.x - (c.a.x + ex * t), dy = p.y - (c.a.y + ey * t), dz = p.z - (c.a.z + ez * t), l = Math.hypot(dx, dy, dz);
       if (l < r + c.r && l > 1e-6) set(dx / l, dy / l, dz / l, r + c.r - l, c.stuff);
     }
-    // the rim: a ring of bar round the point under which the net hangs
     const h = Math.hypot(p.x, p.z);
     if (h > 1e-5 && Math.abs(p.y - this.rimY) < r + this.rimT) {
       const k = this.rimR / h, dx = p.x - p.x * k, dy = p.y - this.rimY, dz = p.z - p.z * k, l = Math.hypot(dx, dy, dz);
@@ -74,7 +60,6 @@ export const Solid = {
     return deep > 0 ? touch : null;
   },
 
-  /** Keep someone of radius `r` standing at (x, z) out of what is solid at ground level: writes back to `p`. */
   keepOut(p: Vector3, r: number): void {
     const w = this.walk;
     p.x = Math.max(-w.x, Math.min(w.x, p.x)); p.z = Math.max(w.z0, Math.min(w.z1, p.z));

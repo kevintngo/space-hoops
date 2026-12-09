@@ -18,16 +18,16 @@ const _v = new Vector3(), _w = new Vector3(), _q = new Quaternion(), _m = new Ma
 export const Loads = { asked: 0, got: 0 };
 function track<T>(p: Promise<T>): Promise<T> { Loads.asked++; return p.finally(() => { Loads.got++; }); }
 
-export function picture(src: string): Promise<Texture> {
+function picture(src: string): Promise<Texture> {
   if (!cache.has(src)) cache.set(src, track(pics.loadAsync(src).then((t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.minFilter = LinearFilter; t.generateMipmaps = false; return t; })));
   return cache.get(src) as Promise<Texture>;
 }
-export function model(src: string): Promise<Object3D> {
+function model(src: string): Promise<Object3D> {
   if (!cache.has(src)) cache.set(src, track(gltf.loadAsync(src).then((g) => g.scene)));
   return cache.get(src) as Promise<Object3D>;
 }
 
-export const root = new Group();
+const root = new Group();
 root.name = 'show';
 
 export const Hall = new Map<string, Exhibit>();
@@ -55,8 +55,8 @@ export abstract class Exhibit {
   check(_cam: Camera, _W: number, _H: number, _clear: Rect): string[] { return []; }
 }
 
-const BOARD_VS = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }`;
-const BOARD_FS = /* glsl */ `uniform sampler2D tPic; uniform float uOp, uGain, uWipe; uniform vec4 uCrop; varying vec2 vUv;
+const BOARD_VS =  `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }`;
+const BOARD_FS =  `uniform sampler2D tPic; uniform float uOp, uGain, uWipe; uniform vec4 uCrop; varying vec2 vUv;
 void main(){
   vec2 uv = uCrop.xy + vUv*uCrop.zw;
   vec3 c = texture2D(tPic, uv).rgb*uGain;
@@ -117,9 +117,9 @@ export class Board extends Exhibit {
   }
 }
 
-const WIRE_VS = /* glsl */ `attribute vec3 bary; varying vec3 vB; varying vec3 vN; varying vec3 vV;
+const WIRE_VS =  `attribute vec3 bary; varying vec3 vB; varying vec3 vN; varying vec3 vV;
 void main(){ vB = bary; vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position, 1.); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`;
-const WIRE_FS = /* glsl */ `uniform vec3 uLine, uFill; uniform float uOp, uWidth; varying vec3 vB; varying vec3 vN; varying vec3 vV;
+const WIRE_FS =  `uniform vec3 uLine, uFill; uniform float uOp, uWidth; varying vec3 vB; varying vec3 vN; varying vec3 vV;
 void main(){
   vec3 d = max(fwidth(vB), vec3(1e-6));
   vec3 px = vB/d;

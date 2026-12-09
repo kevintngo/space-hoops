@@ -1,13 +1,3 @@
-// The cargo bay's garden: leaves, fruit skins, roots and plant tags for the hydroponic racks (tools/blender/stationprops.py,
-// `hydro-rack`). Each sheet is one picture of many items on a flat key colour, made with Nano Banana 3; tools/plants.py keys
-// the ground away, crops each item, and packs the ones named in tools/plants.json into one atlas and its normal map:
-//   public/assets/props/garden.webp     colour and alpha (the cut)
-//   public/assets/props/garden_n.webp   a normal map made from the colour (veins pressed in, a little crumple)
-//   tools/blender/plants.json           where each item is in it, for stationprops.py
-//
-//   node tools/plants.mjs draw [sheet...]   make the sheets that are missing (art/plants/sheet-<id>.png); --again remakes
-//   node tools/plants.mjs cut               cut every sheet into art/plants/cut/<id>-<nn>.png and a numbered contact sheet
-//   node tools/plants.mjs pack              pack the atlas from tools/plants.json
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';

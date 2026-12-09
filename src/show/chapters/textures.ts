@@ -10,7 +10,6 @@ const PIC = 'assets/show/pic/';
 
 interface Part { id: string; label: string; by: string; made: string; shot: Shot; sharp: string[]; at: [number, number, number] }
 
-/** Pictures made into surfaces: each source picture stands beside what it became in the bay. */
 export function textures(): Chapter {
   const PARTS: Part[] = [
     { id: 'tex-surfaces', label: 'Floor and walls', by: 'GPT Image 2.6', made: 'deck, wall panels, grates, ducts',

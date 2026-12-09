@@ -1,4 +1,3 @@
-"""Cut decal sheets off their magenta and pack the named ones into an atlas: see tools/baydecals.mjs."""
 import glob
 import json
 import os
@@ -24,9 +23,8 @@ def smooth(a, b, x):
 
 
 def key(rgb):
-    """Magenta out: how solid each pixel is, and its colour with the magenta taken back out of the edges."""
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    m = np.minimum(r, b) - g                                   # how magenta: 255 on the ground, about 0 on any ink used
+    m = np.minimum(r, b) - g
     a = 1.0 - smooth(45.0, 120.0, m)
     spill = np.clip(m, 0.0, 255.0) * (a < 0.999) * (a > 0.0)
     out = rgb.copy()
@@ -35,7 +33,6 @@ def key(rgb):
 
 
 def bleed(rgb, a):
-    """Colour under the clear pixels: that of the nearest solid one, so no fringe shows when the picture is shrunk."""
     solid = a > 0.6
     if not solid.any(): return rgb
     idx = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
@@ -64,7 +61,6 @@ def cut():
             y0, y1 = sl[0].start + ys.min(), sl[0].start + ys.max() + 1
             x0, x1 = sl[1].start + xs.min(), sl[1].start + xs.max() + 1
             boxes.append((x0, y0, x1, y1, i))
-        # reading order: rows by their middles, then left to right
         boxes.sort(key=lambda b: (b[1] + b[3]) / 2)
         rows = []
         for b in boxes:
@@ -84,7 +80,6 @@ def cut():
                 Image.fromarray(out).save(os.path.join(CUT, name + '.png'))
                 cells.append((name, out))
         print(f'sheet {sid}: {k} decals')
-    # a numbered contact sheet to name them from
     if not cells: return
     T = 300; cols = 6; rows_n = (len(cells) + cols - 1) // cols
     sheet = Image.new('RGB', (cols * T, rows_n * (T + 22)), (70, 74, 80))
@@ -122,12 +117,10 @@ def pack():
         if x + im.width + G > SIDE: x = G; y += shelf + G; shelf = 0
         if y + im.height + G > SIDE: raise SystemExit(f'the atlas is full at {name}: shrink some in tools/baydecals.json')
         atlas.paste(im, (x, y))
-        # the rect keeps 1.5 pixels inside the crop, so neighbours never show at a card's edge
         e = 1.5
         rects[name] = {'u0': (x + e) / SIDE, 'v0': (y + e) / SIDE, 'u1': (x + im.width - e) / SIDE, 'v1': (y + im.height - e) / SIDE,
                        'w': im.width, 'h': im.height}
         x += im.width + G; shelf = max(shelf, im.height)
-    # colour everywhere, even where clear, so the picture shrinks without dark edges
     px = np.asarray(atlas, dtype=np.float32)
     rgb = bleed(px[..., :3], px[..., 3] / 255.0)
     atlas = Image.fromarray(np.dstack([rgb, px[..., 3]]).round().astype(np.uint8))

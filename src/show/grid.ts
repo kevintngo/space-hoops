@@ -1,10 +1,3 @@
-// Everything the Blender scripts built, laid out on one sheet: a grid of tiles on a dark floor over the court, each tile
-// one thing a person would name (the crane, a garden rack, the hoop), scaled to fit its square, its name and triangles
-// printed on the floor in front of it. Nothing is fetched: the bay's model is already in memory (world/court.ts), split
-// here into its things. The bay's script merges what stands in the hall by material (props_steel holds the steel of
-// every prop; steel holds the rails, the catwalks, the lamps' cages ...), so each thing is found by what it is made of
-// and where it stands (tools/blender/levels/station.py, tools/blender/stationprops.py), one connected piece at a time.
-// Each tile is drawn three ways: its own surfaces (the level's materials, shared, never changed), clay, and wireframe.
 import {
   Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Vector3,
@@ -22,7 +15,6 @@ import type { Rect } from './layout';
 
 export type GridMode = 'wire' | 'clay' | 'paint';
 
-// ---- the sheet: how many across, each square's size (m), how much of it a thing may fill, where it lies ----
 const COLS = 7, PITCH_X = 1.8, PITCH_Z = 2.6;
 const FOOT_X = 1.45, FOOT_Z = 1.1, TALL = 0.85;
 const MOST_UP = 2.5;
@@ -36,13 +28,10 @@ export const SHEET: Shot = { p: [0, 9.2, 12.4], a: [0.45, 0, 3.4], fov: 41 };
 
 const _v = new Vector3(), _b = new Box3(), _m = new Matrix4();
 
-// =========================================================================================== finding the things =====
 interface Piece { mesh: Mesh; name: string; tris: number[] | null; mid: Vector3; n: number; taken: boolean }
 type Rule = (p: Piece) => boolean;
 
-/** meshes that are many things merged by material: split into their connected pieces */
 const MERGED = /^(props_.*|steel|steel_dark|cast|chrome|hazard|grate|rail_tube|field_edge|cable|cable_red|brass|chain|lamp|lamp001|lamp_warm|pipe|duct|grow)$/;
-/** a node whose parts are meshes of their own (several materials): its name is its parts' name */
 const NODE = /^(drone_\d+|drift_\d+|outside_|hook_block|container_)/;
 
 const owner = (m: Mesh): string => (m.parent && NODE.test(m.parent.name) ? m.parent.name : m.name);
@@ -50,7 +39,6 @@ const trisOf = (g: BufferGeometry): number => (g.index ? g.index.count : g.attri
 
 function split(mesh: Mesh, name: string): Piece[] {
   const g = mesh.geometry, pos = g.attributes.position, idx = g.index, nt = trisOf(g);
-  // (welded by place: a box's faces do not share corners in the file)
   const id = new Int32Array(pos.count), keys = new Map<string, number>();
   for (let i = 0; i < pos.count; i++) {
     const k = `${Math.round(pos.getX(i) * 1000)},${Math.round(pos.getY(i) * 1000)},${Math.round(pos.getZ(i) * 1000)}`;
@@ -88,7 +76,6 @@ function whole(mesh: Mesh, name: string): Piece {
   return { mesh, name, tris: null, mid: g.boundingBox!.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld), n: trisOf(g), taken: false };
 }
 
-// ---- the rules: what each thing is made of, and where it stands (the game's axes; the hall's numbers from station.py) ----
 const is = (...names: string[]) => (p: Piece): boolean => names.includes(p.name);
 const like = (re: RegExp) => (p: Piece): boolean => re.test(p.name);
 const within = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => (p: Piece): boolean =>
@@ -96,23 +83,19 @@ const within = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: 
 const both = (...rs: Rule[]) => (p: Piece): boolean => rs.every((r) => r(p));
 const either = (...rs: Rule[]) => (p: Piece): boolean => rs.some((r) => r(p));
 const PROP = like(/^props_/);
-/** a prop standing on the right-hand strip, between z0 and z1 */
 const right = (z0: number, z1: number): Rule => both(PROP, within(8.5, -1, z0, 12.5, 4, z1));
 const left = (z0: number, z1: number): Rule => both(PROP, within(-12.5, -1, z0, -9.2, 4, z1));
 const TRIM = is('steel', 'steel_dark', 'cast', 'chrome', 'hazard');
 
 interface Spec {
   name: string;
-  /** each part a rule; several parts are laid side by side (or, `wall`, in rows of that many, stacked like a wall) */
   parts: Rule[];
   copies?: number;
   note?: string;
-  /** turn each part this much about the upright (rad) to face the eye */
   yaw?: number;
   wall?: number;
 }
 
-/** In the order they are taken from the model (the first rule a piece matches has it); `at` is the place on the sheet. */
 const SPECS: (Spec & { at: number })[] = [
   { at: 3, name: 'Hoop', parts: [like(/^(hoop_|board_|rim)/)] },
   { at: 2, name: 'Crane', parts: [either(is('crane', 'hook_block'), both(is('chain', 'chrome', 'hazard', 'steel', 'steel_dark', 'cast'), within(-11, 6.0, -7.25, 11, 8.3, -4.0)))] },
@@ -146,7 +129,6 @@ const SPECS: (Spec & { at: number })[] = [
   { at: 10, name: 'Station arm', parts: [like(/^outside_station/)] },
   { at: 11, name: 'Cargo shuttle', parts: [is('outside_shuttle')] },
   { at: 12, name: 'Asteroids', copies: 14, parts: [is('drift_00'), is('drift_01'), is('drift_02')] },
-  // the props (stationprops.py): what hangs on the right wall first, then each by where it stands
   {
     at: 20, name: 'Posters', note: '6 on the wall', yaw: Math.PI / 2, wall: 3,
     parts: [[-1, 1.6], [1.6, 3.8], [3.8, 5.6], [5.6, 7.4], [7.4, 9.5], [9.5, 11.5]].map(([z0, z1]) => both(PROP, within(11.3, 1.4, z0, 12.5, 5, z1))),
@@ -163,10 +145,8 @@ const SPECS: (Spec & { at: number })[] = [
   { at: 24, name: 'Vending machine', yaw: Math.PI / 2, parts: [right(10.6, 14)] },
 ];
 
-// =========================================================================================== making the tiles =====
 type Typed = Float32Array | Uint32Array | Uint16Array | Uint8Array | Int32Array | Int16Array | Int8Array;
 
-/** Some of a mesh's triangles (all, if null) as a geometry of their own, every attribute kept. */
 function cut(src: BufferGeometry, tris: number[] | null): BufferGeometry {
   const idx = src.index, count = tris ? tris.length : trisOf(src);
   const remap = new Int32Array(src.attributes.position.count).fill(-1), used: number[] = [], out = new Uint32Array(count * 3);
@@ -193,10 +173,8 @@ function cut(src: BufferGeometry, tris: number[] | null): BufferGeometry {
   return g;
 }
 
-/** What a tile is drawn from: geometries in the world's frame (or, `m`, put there by it), each with its own surface. */
 interface Bit { geo: BufferGeometry; mat: Material; m: Matrix4; owned: boolean }
 
-/** A geometry's place and facing only, in plain floats, indexed (for the clay and the wireframe). */
 function bare(src: BufferGeometry, m: Matrix4): BufferGeometry {
   const pos = src.attributes.position, nor = src.attributes.normal, n = pos.count;
   const p = new Float32Array(n * 3), q = new Float32Array(n * 3);
@@ -223,7 +201,6 @@ function boxOf(bits: Bit[]): Box3 {
   return b;
 }
 
-/** The same surface and the same attributes: one draw. */
 function merged(bits: Bit[]): Bit[] {
   const out: Bit[] = [], by = new Map<string, Bit[]>();
   for (const x of bits) {
@@ -248,14 +225,12 @@ class Tile {
   wireMat: ShaderMaterial = wireMaterial();
   mix = { wire: 0, clay: 0, paint: 1 };
   wait = 0; lift = 0; yaw = 0;
-  /** its size as it stands on the sheet (m), where its foot's middle is, and its square's middle */
   size = new Vector3(); at = new Vector3(); cell = new Vector3();
   scale = 1; tris = 0; row = 0; col = 0; k = 1;
   copies: number; note: string;
 
   constructor(public name: string, parts: Bit[][], o: { yaw?: number; wall?: number; copies?: number; note?: string }) {
     this.copies = o.copies ?? 1; this.note = o.note ?? '';
-    // each part about its own foot, turned to face the eye, laid side by side (or in rows, stacked)
     const placed = parts.map((bits) => {
       const b = boxOf(bits), c = b.getCenter(new Vector3());
       const T = new Matrix4().makeRotationY(o.yaw ?? 0).multiply(_m.makeTranslation(-c.x, -b.min.y, -c.z));
@@ -307,7 +282,6 @@ class Tile {
     this.root.add(this.spin);
   }
 
-  /** its words on the floor: a name, its triangles, its scale */
   lines(): [string, string, string] {
     const s = this.scale;
     const scale = s < 0.95 ? `shown at 1/${Math.round(1 / s)} size` : s > 1.05 ? `shown ${s < 3 ? s.toFixed(1) : Math.round(s)}× size` : 'shown full size';
@@ -316,7 +290,6 @@ class Tile {
   }
 }
 
-// ============================================================================================ the floor's words =====
 const LW = 1024, LH = 386;
 function label(g: CanvasRenderingContext2D, x0: number, y0: number, [name, tris, more]: [string, string, string]): number {
   const fit = (font: string, size: number, text: string): void => {
@@ -345,13 +318,11 @@ function texture(c: HTMLCanvasElement): CanvasTexture {
 
 const breathe = (): Promise<void> => new Promise((ok) => setTimeout(ok, 0));
 
-// ================================================================================================= the exhibit =====
 export class Grid extends Exhibit {
   tiles: Tile[] = [];
   widths = new Map<Tile, number>();
   mode: GridMode = 'paint';
   picked = -1;
-  /** every triangle the scripts made: the whole bay (copies and shell too), the ball and the armour */
   total = 0;
   floorMat = new MeshStandardMaterial({ color: new Color(1, 1, 1), roughness: 0.92, metalness: 0, transparent: true });
   labelMat = new MeshBasicMaterial({ color: new Color(0.92, 0.92, 0.92), transparent: true, depthWrite: false });
@@ -360,7 +331,6 @@ export class Grid extends Exhibit {
   static async build(): Promise<Grid> {
     const grid = new Grid();
     const bits: { spec: Spec & { at: number }; parts: Bit[][] }[] = [];
-    // the bay's meshes as the game holds them (the hoop's are moved into the board's group: world/court.ts)
     const meshes: Mesh[] = [];
     const cg = Court.group;
     if (cg) {
@@ -379,7 +349,6 @@ export class Grid extends Exhibit {
       for (const rule of spec.parts) {
         const got = pieces.filter((p) => !p.taken && rule(p));
         for (const p of got) p.taken = true;
-        // (one cut per mesh: its pieces' triangles together)
         const by = new Map<Mesh, Piece[]>();
         for (const p of got) { const l = by.get(p.mesh) ?? []; l.push(p); by.set(p.mesh, l); }
         const part: Bit[] = [];
@@ -397,12 +366,10 @@ export class Grid extends Exhibit {
       grid.tiles[spec.at] = new Tile(spec.name, parts, spec);
       await breathe();
     }
-    // the ball (tools/blender/ball.py): its own geometry and surface, shared
     if (Ball.mesh) {
       grid.total += trisOf(Ball.mesh.geometry);
       grid.tiles[26] = new Tile('Basketball', [[{ geo: Ball.mesh.geometry, mat: Ball.mesh.material as Material, m: new Matrix4(), owned: false }]], {});
     }
-    // Rook's armour (tools/blender/armor.py), as it was bound to him, painted from its own pictures
     const armor = Game.rival?.body.armor;
     if (armor) {
       const geo = armor.geometry.clone();
@@ -464,7 +431,6 @@ export class Grid extends Exhibit {
     floor.position.set(MID.x, FLOOR_Y, MZ);
     floor.receiveShadow = true;
     this.group.add(floor);
-    // the words: every tile's in one picture, one draw
     const per = 2, lc = document.createElement('canvas');
     lc.width = LW * per; lc.height = LH * Math.ceil(n / per);
     const lg = lc.getContext('2d')!;
@@ -527,25 +493,21 @@ export class Grid extends Exhibit {
   setMode(m: GridMode): void {
     if (m === this.mode) return;
     this.mode = m;
-    // (a wave across the sheet, from the back corner)
     for (const t of this.tiles) t.wait = (t.row + t.col) * 0.045;
   }
 
-  /** A view of one tile, from in front and a little above. */
   shotOf(i: number): Shot {
     const t = this.tiles[i];
     const h = Math.max(t.size.y, 0.3);
     return { p: [t.at.x + 0.25, FLOOR_Y + h + 1.25, t.cell.z + 2.45], a: [t.at.x, FLOOR_Y + h * 0.5 + 0.12, (t.at.z + t.cell.z + LABEL0 * t.k) / 2], fov: 36, drift: 0.6 };
   }
 
-  /** Bring a tile forward (-1: none), and fly to it, or back to the whole sheet. */
   choose(i: number, fly = true): void {
     if (i === this.picked) return;
     this.picked = i;
     if (fly) Bus.fly(i >= 0 ? this.shotOf(i) : SHEET);
   }
 
-  /** A click on the hall: a tile (or its words) brings it forward; again, or the floor, goes back to the sheet. */
   pick(ray: Raycaster): boolean {
     if (!this.group.visible) return false;
     let best = -1, near = Infinity;
@@ -574,7 +536,6 @@ export class Grid extends Exhibit {
       t.clay.visible = k * x.clay > 0.002;
       t.wire.visible = k * x.wire > 0.002;
       t.clayMat.depthWrite = x.clay > 0.5;
-      // (its own surfaces cannot fade: it rises out of the floor instead)
       t.root.position.y = t.at.y + t.lift - 0.35 * t.size.y * (1 - k);
       t.spin.rotation.y = t.yaw;
     }
@@ -586,7 +547,6 @@ export class Grid extends Exhibit {
     this.tiles.forEach((t, i) => {
       if (t.wait > 0) t.wait -= dt;
       else for (const m of ['wire', 'clay', 'paint'] as const) t.mix[m] += ((this.mode === m ? 1 : 0) - t.mix[m]) * s;
-      // the one brought forward: lifted a little and turned to three-quarters, rocking slowly
       const on = i === this.picked;
       t.lift += ((on ? 0.16 : 0) - t.lift) * e;
       t.yaw += ((on ? 0.55 + 0.3 * Math.sin(this.clock * 0.7) : 0) - t.yaw) * e;

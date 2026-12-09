@@ -1,6 +1,3 @@
-# Cut the screens' art (made by tools/uiart.mjs into art/ui/) down for the game: public/assets/ui/.
-#   python3 tools/uiart.py
-# gunmetal: a 256 px tile of the brushed grain, centred on mid grey, to be laid over the meter's housing ('overlay').
 from pathlib import Path
 from PIL import Image, ImageOps, ImageStat
 

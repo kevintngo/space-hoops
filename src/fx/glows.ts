@@ -1,11 +1,8 @@
-// Soft light that is not a line: the bloom of a strike where it lands, a flash in his hands, a puff of dust at his
-// feet. One quad each, in one mesh, facing the eye (and drawn from a little in front of where they are, so a board or a
-// rim behind does not cut them in two).
 import { AddEquation, CustomBlending, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, ShaderMaterial, Sphere, Vector3 } from 'three';
 
 export const GLOW = 0, PUFF = 2;
 
-const VERT = /* glsl */ `
+const VERT =  `
 attribute vec4 iPos, iCol, iPar;
 varying vec2 vQ; varying vec4 vCol; varying vec4 vPar;
 void main(){
@@ -19,7 +16,7 @@ void main(){
   gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.);
   vQ = position.xy; vCol = iCol; vPar = iPar;
 }`;
-const FRAG = /* glsl */ `precision highp float;
+const FRAG =  `precision highp float;
 varying vec2 vQ; varying vec4 vCol; varying vec4 vPar;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
@@ -29,11 +26,9 @@ void main(){
   vec3 col = vCol.rgb, c;
   float top = max(col.r, max(col.g, col.b));
   if (kind < 0.5) {
-    // a glow, white at its heart
     c = col*(exp(-r*r*5.)*0.75 + exp(-r*r*22.)*0.6) + vec3(top)*exp(-r*r*70.)*vPar.y;
     c *= 1. - smoothstep(0.75, 1., r);
   } else {
-    // dust: a ragged soft blob
     float n = vn(vQ*2.6 + vPar.y*17.)*0.6 + vn(vQ*5.3 - vPar.y*11.)*0.4;
     float a = 1. - smoothstep(0.15, 1., r + (n - 0.5)*0.55);
     c = col*a*a;
@@ -41,21 +36,15 @@ void main(){
   gl_FragColor = vec4(c, 1.);
 }`;
 
-// what is kept of each
 const P = 0, V = 3, DELAY = 6, AGE = 7, LIFE = 8, S0 = 9, S1 = 10, EASE = 11, I = 12, R = 13, IN = 16, OUT = 17, KIND = 21, SEED = 22, HOT = 24, PULL = 25, STRIDE = 26;
 
 export interface Glow {
   kind: number; p: Vector3; v?: Vector3;
-  /** how big (m, its radius) at first and at last, and how much of that growth comes early (1: evenly; 3: fast then slow) */
   s0: number; s1?: number; ease?: number;
   life: number; delay?: number;
-  /** colour, times how bright */
   r: number; g: number; b: number; i: number;
-  /** how long it takes to come up (s), and how its fade goes (1: evenly; 2: falls away early) */
   fadeIn?: number; fade?: number;
-  /** how white its heart is (a glow) */
   hot?: number;
-  /** how far in front of itself it is drawn, as a share of its size (a glow, a puff) */
   pull?: number;
 }
 

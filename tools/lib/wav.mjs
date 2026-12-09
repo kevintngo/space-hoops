@@ -1,11 +1,7 @@
-// Plain PCM in and out, for tools/audio.mjs: read a WAV (16-bit, 24-bit or float) into Float32Array channels, write one
-// back, and convert anything macOS can decode (mp3, m4a) through afconvert. No ffmpeg on this machine, so this is the
-// whole audio toolchain: decode -> edit samples in JS -> encode with afconvert.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-/** Read a RIFF WAV file. Returns { sr, ch: Float32Array[] }. */
 export function readWav(file) {
   const b = readFileSync(file);
   if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WAVE') throw new Error(`${file}: not a WAV`);
@@ -17,7 +13,7 @@ export function readWav(file) {
     p = body + size + (size & 1);
   }
   if (!fmt || !data) throw new Error(`${file}: no fmt or data chunk`);
-  if (fmt.tag === 0xfffe) fmt.tag = fmt.bits === 32 ? 3 : 1;   // extensible: assume float for 32 bit (afconvert's LEF32), PCM otherwise
+  if (fmt.tag === 0xfffe) fmt.tag = fmt.bits === 32 ? 3 : 1;
   const bytes = fmt.bits / 8, frames = Math.floor(data.size / (bytes * fmt.n));
   const ch = Array.from({ length: fmt.n }, () => new Float32Array(frames));
   for (let i = 0; i < frames; i++) for (let c = 0; c < fmt.n; c++) {
@@ -33,7 +29,6 @@ export function readWav(file) {
   return { sr: fmt.sr, ch };
 }
 
-/** Write 16-bit PCM WAV (dithered lightly). */
 export function writeWav(file, { sr, ch }) {
   const n = ch.length, frames = ch[0].length, size = frames * n * 2;
   const b = Buffer.alloc(44 + size);
@@ -51,14 +46,12 @@ export function writeWav(file, { sr, ch }) {
   writeFileSync(file, b);
 }
 
-/** Decode any file afconvert understands to a float WAV at `sr` and read it. */
 export function decode(file, tmp, sr = 44100) {
   mkdirSync(dirname(tmp), { recursive: true });
   execFileSync('afconvert', ['-f', 'WAVE', '-d', `LEF32@${sr}`, file, tmp]);
   return readWav(tmp);
 }
 
-/** Encode a WAV to AAC in an .m4a (Safari and every other browser play it). `kbps` per file (mono or stereo). */
 export function toM4a(wav, out, kbps = 64) {
   mkdirSync(dirname(out), { recursive: true });
   execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', String(kbps * 1000), '-q', '127', '-s', '0', wav, out]);

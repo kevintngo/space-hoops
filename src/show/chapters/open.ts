@@ -8,11 +8,11 @@ import { HERO_LOOK } from '../../play/herolight';
 import type { Chapter } from '../types';
 import { S } from './kit';
 
-export const HOLD = 0.62, RISE = 0.32;
+const HOLD = 0.62, RISE = 0.32;
 const HX = 4.4, HZ = 1.0, GAP = 1.05, BACK = 0.2;
 const RIM = 1.4, FILL = 1.1;
 const SLIDE = 0.3;
-export const ARM = new Vector3(0.3, 0.62, 0.72), REACH = 1.22, TURN = 0.4, TIP = 0.12, LEAN = 0.12;
+const ARM = new Vector3(0.3, 0.62, 0.72), REACH = 1.22, TURN = 0.4, TIP = 0.12, LEAN = 0.12;
 
 const _v = new Vector3(), _d = new Vector3();
 function reach(r: Baller, ball: Vector3): void {

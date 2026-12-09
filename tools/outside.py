@@ -1,6 +1,3 @@
-"""The outside's markings: art/outside/marks.png (twelve items in a grid of four by three on magenta) cut off its magenta,
-each item cropped and packed into public/assets/props/outside-marks.webp; where each is goes to tools/blender/outside-marks.json
-(u0, v0, u1, v1 from the atlas's top-left, and the item's size in pixels). Run by tools/outside.mjs build."""
 import json
 import os
 import sys
@@ -25,7 +22,7 @@ def smooth(a, b, x):
 
 img = np.asarray(Image.open(SRC).convert('RGB')).astype(np.float32)
 r, g, b = img[..., 0], img[..., 1], img[..., 2]
-m = np.minimum(r, b) - g                                       # how magenta: 255 on the ground, about 0 on the inks
+m = np.minimum(r, b) - g
 alpha = 1.0 - smooth(45.0, 120.0, m)
 spill = np.clip(m, 0, 255) * (alpha < 0.999) * (alpha > 0)
 rgb = img.copy(); rgb[..., 0] -= spill; rgb[..., 2] -= spill; rgb = np.clip(rgb, 0, 255)
@@ -36,7 +33,6 @@ for i in range(rows):
     for j in range(cols):
         y0, y1, x0, x1 = int(H * i / rows), int(H * (i + 1) / rows), int(W * j / cols), int(W * (j + 1) / cols)
         a = alpha[y0:y1, x0:x1]
-        # the item: everything solid in its cell, its largest pieces (specks of noise left out)
         lab, n = ndimage.label(a > 0.5)
         if n == 0: print('[outside] nothing in cell', NAMES[i][j]); continue
         sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
@@ -44,7 +40,6 @@ for i in range(rows):
         ys, xs = np.where(keep)
         cy0, cy1, cx0, cx1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         items.append((NAMES[i][j], rgb[y0 + cy0:y0 + cy1, x0 + cx0:x0 + cx1], a[cy0:cy1, cx0:cx1]))
-# scaled so they fit, then packed in shelves, tallest first
 area = sum(c.shape[0] * c.shape[1] for _, c, _ in items)
 k = min(1.0, (SIDE * SIDE * 0.62 / area) ** 0.5)
 while True:
@@ -65,7 +60,6 @@ for name, c, a in items:
     ai = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)).astype(np.float32)
     atlas[y:y + h, x:x + w, :3] = ci; atlas[y:y + h, x:x + w, 3] = ai
     rects[name] = {'u0': x / SIDE, 'v0': y / SIDE, 'u1': (x + w) / SIDE, 'v1': (y + h) / SIDE, 'w': w, 'h': h}
-# colour under the clear pixels: the nearest solid one's, so no fringe shows when it is shrunk
 solid = atlas[..., 3] > 150
 if solid.any():
     _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)

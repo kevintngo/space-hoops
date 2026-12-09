@@ -1,11 +1,6 @@
-// What every control does, written once: the controls screen lists it all, the hints pick from it. A key cap is a
-// short label; a row may have several caps (`or` between them), or a chord written as one string ('W A S D').
-
-// (a row with no caps is a line of the rules: its words take the whole width)
-export interface Row { caps: string[]; what: string; more?: string; /** between the caps: 'or' (either does it) or '/' (one each way) */ join?: string }
+export interface Row { caps: string[]; what: string; more?: string;  join?: string }
 export interface Group { title: string; rows: Row[] }
 
-/** The one-on-one rules, short: on both pages. */
 const RULES: Group = { title: 'Rules', rows: [
   { caps: [], what: 'First to 11', more: 'a basket is 2, or 3 from beyond the arc' },
   { caps: [], what: 'The game starts with a check' },
@@ -65,11 +60,9 @@ export const TOUCH: Group[] = [
   RULES,
 ];
 
-/** A key cap, as markup. */
 export function cap(label: string): string {
   return `<kbd class="cap${label.length > 2 ? ' wide' : ''}">${label}</kbd>`;
 }
-/** A row's caps, with "or" between them. */
 export function caps(row: Row): string {
   return row.caps.map(cap).join(`<span class="or">${row.join ?? 'or'}</span>`);
 }

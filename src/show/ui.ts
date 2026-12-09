@@ -16,7 +16,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: 
   return e;
 };
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-export const rich = (s: string): string => esc(s).replace(/\[\[(.+?)\]\]/g, '<span class="mark">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const rich = (s: string): string => esc(s).replace(/\[\[(.+?)\]\]/g, '<span class="mark">$1</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const out3 = (x: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const seg = (t: number, a: number, b: number): number => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
@@ -27,7 +27,6 @@ const _p = new Vector3();
 
 export interface Hooks {
   next(): void; prev(): void; jump(chapter: number): void; close(): void;
-  /** the viewer: turn, slide, come closer (k below 1) toward a screen point, a plain click, back to the composed view */
   orbit(dx: number, dy: number, fling: boolean): void;
   pan(dx: number, dy: number, fling: boolean): void;
   zoom(k: number, x: number, y: number): void;
@@ -58,10 +57,8 @@ export class Screen {
   style: HTMLStyleElement;
   slider: { spec: SliderSpec; el: HTMLInputElement } | null = null;
   side: Side = 'none';
-  /** the presenter has taken the camera: the labels step aside (0..1, eased) */
   viewing = false; away = 0;
   cap: HTMLElement | null = null;
-  /** where the words are, and where the subject is left room, this frame (screen pixels) */
   panel: Rect | null = null;
   clear: Rect = { x: 0, y: 0, w: 1, h: 1 };
   wipe: { box: HTMLElement; pic: HTMLElement; bar: HTMLElement; k: number; aspect: number } | null = null;
@@ -100,9 +97,6 @@ export class Screen {
     this.loading.style.opacity = '0';
     this.veil = h('div', 'veil', r);
 
-    // the viewer. A drag turns (with Shift, the right button or the middle one, it slides); two fingers pinch and slide;
-    // the wheel or a pinch on a trackpad zooms toward the pointer, two fingers on a trackpad slide. Nothing here moves
-    // the talk on: only the keys and the arrows do.
     const touches = new Map<number, { x: number; y: number }>();
     let down: { x: number; y: number; t: number; pan: boolean } | null = null, dragged = false, last = { dx: 0, dy: 0 };
     let pinch = 0, mid = { x: 0, y: 0 }, tap = { t: -1e9, x: 0, y: 0 };
@@ -142,8 +136,6 @@ export class Screen {
       if (!down) return;
       if (dragged) { if (down.pan) hooks.pan(last.dx, last.dy, true); else hooks.orbit(last.dx, last.dy, true); }
       else if (e.type === 'pointerup' && performance.now() - down.t < 500) {
-        // (two quick taps in one place: back to the composed view; read here, as the browser's own double-click can be
-        // lost to the pointer capture)
         const now = performance.now();
         if (now - tap.t < 380 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) { hooks.reset(); tap.t = -1e9; }
         else { hooks.click(e.clientX, e.clientY); tap = { t: now, x: e.clientX, y: e.clientY }; }
@@ -157,7 +149,6 @@ export class Screen {
       e.preventDefault();
       const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
       const x = e.deltaX * px, y = e.deltaY * px;
-      // (a pinch on a trackpad comes as the wheel with Ctrl held; two fingers come as small, smooth, often sideways steps)
       if (e.ctrlKey) hooks.zoom(Math.exp(y * 0.01), e.clientX, e.clientY);
       else if (e.deltaMode === 0 && (x !== 0 || Math.abs(y) < 24)) hooks.pan(-x, -y, false);
       else hooks.zoom(Math.exp(Math.max(-120, Math.min(120, y)) * 0.0022), e.clientX, e.clientY);
@@ -250,7 +241,6 @@ export class Screen {
     this.place();
   }
 
-  /** the picture over the hall, cut at a bar the presenter drags (or moves with the arrow chips) */
   makeWipe(w: NonNullable<Step['wipe']>): void {
     const box = h('div', 'wipe', null);
     this.layer.prepend(box);
@@ -284,7 +274,6 @@ export class Screen {
 
   refreshChips(): void { for (const c of this.chips) c.el.classList.toggle('on', !!c.spec.on?.()); if (this.slider) this.slider.el.value = String(Math.round(this.slider.spec.get() * 1000)); }
 
-  /** the panel and the clear region for this screen size; the words are docked in the panel */
   place(): void {
     const r = regions(this.side, innerWidth, innerHeight);
     this.panel = r.panel; this.clear = r.clear;
@@ -353,7 +342,6 @@ export class Screen {
       let x: number, y: number;
       if (s.pos) { x = W / 2 + (s.pos[0] - 960) * U; y = H / 2 + (s.pos[1] - 540) * U; }
       else { const o = s.off ?? [40, -60]; x = px + o[0] * U; y = py + o[1] * U; }
-      // the label stays in the clear region, so neither it nor its line can cross the words
       const ax = Math.max(C.x + inset, Math.min(C.x + C.w - inset - tw, s.align === 'right' ? x - tw : s.align === 'center' ? x - tw / 2 : x));
       const ay = Math.max(C.y + inset, Math.min(C.y + C.h - inset - th, y - th / 2));
       p.tag.style.transform = `translate(${ax.toFixed(1)}px, ${(ay + (calm ? 0 : 8 * (1 - k))).toFixed(1)}px)`;
@@ -373,7 +361,6 @@ export class Screen {
     }
   }
 
-  /** what is on the screen now, for the layout check: the words' boxes, the labels' boxes and their lines */
   boxes(): { panels: Rect[]; tags: Rect[]; lines: [number, number, number, number][]; clear: Rect } {
     const box = (e: Element): Rect => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     const shown = this.pins.filter((p) => Number(p.tag.style.opacity) > 0.05);
@@ -388,7 +375,6 @@ export class Screen {
   hintAt = 0;
   gest: HTMLElement;
   viewed = 0;
-  /** the corner hint: clear for the first steps, then almost gone; the gestures only until the viewer has been used */
   setHint(index: number, viewer: boolean): void {
     this.seen = Math.max(this.seen, index);
     const fresh = this.seen < 2 || (viewer && this.viewed < 2);

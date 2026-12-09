@@ -1,7 +1,3 @@
-// A ball's smear in flight: what a camera's shutter leaves of something fast, a short soft wake behind the ball the
-// ball's own colour, longest and strongest at the fastest, gone below a quick pass's speed (never on a dribble). One
-// card per ball, turned to face the eye along the line it flies; the ball itself covers the card's head. Seen only by
-// the game's own eye (the contact shade's layer): the mirror and the reflections never see it.
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, NormalBlending, ShaderMaterial, type Vector3 } from 'three';
 import { CONTACT_LAYER } from './contact';
 
@@ -14,7 +10,6 @@ export class Streak {
   private n = 0;
   constructor() {
     const g = new BufferGeometry();
-    // each card: four corners (x: 0 the tail end, 1 the head; y: across, -1..1); its head (xyz, radius) and its tail (xyz, strength)
     const corner = new Float32Array(MAX * 4 * 2), idx: number[] = [];
     for (let i = 0; i < MAX; i++) {
       corner.set([0, -1, 1, -1, 1, 1, 0, 1], i * 8);
@@ -28,21 +23,19 @@ export class Streak {
     g.setAttribute('tail', new BufferAttribute(this.tail, 4));
     g.setIndex(idx);
     const m = new ShaderMaterial({
-      vertexShader: /* glsl */ `attribute vec2 corner; attribute vec4 head, tail; varying vec2 vC; varying float vK, vR;
+      vertexShader:  `attribute vec2 corner; attribute vec4 head, tail; varying vec2 vC; varying float vK, vR;
         void main(){
           vec4 h = viewMatrix*vec4(head.xyz, 1.), t = viewMatrix*vec4(tail.xyz, 1.);
           vec2 d = h.xy - t.xy; float L = length(d);
           vec2 dir = L > 1e-5 ? d/L : vec2(1., 0.), side = vec2(-dir.y, dir.x);
           float r = head.w;
-          // from a radius behind the tail to the head, a ball wide
           vec4 p = mix(t, h, corner.x);
           p.xy += dir*r*(corner.x*2. - 1.) + side*r*corner.y;
           vC = vec2(corner.x, corner.y); vR = r/max(L + 2.*r, 1e-4); vK = tail.w;
           gl_Position = projectionMatrix*p;
         }`,
-      fragmentShader: /* glsl */ `varying vec2 vC; varying float vK, vR; uniform vec3 uCol;
+      fragmentShader:  `varying vec2 vC; varying float vK, vR; uniform vec3 uCol;
         void main(){
-          // fading from the head to nothing at the tail, and soft across
           float along = smoothstep(0., 1. - vR, vC.x), across = pow(max(1. - vC.y*vC.y, 0.), 1.5);
           float a = vK*along*along*across;
           if (a < 0.003) discard;
@@ -59,7 +52,6 @@ export class Streak {
   }
 
   begin(): void { this.n = 0; }
-  /** A smear behind a ball at `p` of radius `r` flying at `v`: `len` s of its flight long, `k` strong (0..1). */
   add(p: Vector3, r: number, v: Vector3, len: number, k: number): void {
     if (this.n >= MAX || k < 0.004) return;
     for (let c = 0; c < 4; c++) {

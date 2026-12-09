@@ -1,6 +1,3 @@
-// The pause menu: a modal dialog over the stopped game, with three pages (the menu, the controls, the settings).
-// While it is open the game does not move and its keys do nothing; Tab goes round inside it, Esc goes back a page
-// or closes it, and closing it gives the focus back to wherever it was.
 import { Input } from '../core/input';
 import { Sound } from '../core/sound';
 import { Game } from '../game/game';
@@ -20,9 +17,7 @@ type Page = 'main' | 'controls' | 'settings';
 
 let dlg: HTMLDialogElement;
 let page: Page = 'main';
-/** what had the focus before the menu opened, and which button opened the page now shown */
 let before: HTMLElement | null = null, opener: HTMLElement | null = null;
-/** a page opened by itself (from the title): Back and Esc close the menu rather than going to its main page */
 let solo = false;
 
 function table(groups: Group[]): string {
@@ -101,10 +96,8 @@ export const Menu = {
       else this.show(d as Page, b);
     });
     dlg.addEventListener('keydown', (e) => this.key(e));
-    // (a dialog's own cancel, which some browsers send for Esc: it is ours to handle)
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); });
 
-    // settings: each control writes its preference
     dlg.querySelectorAll<HTMLInputElement>('[data-pref]').forEach((i) => i.addEventListener('input', () => {
       const k = i.dataset.pref as keyof Prefs;
       if (k === 'volume' || k === 'music' || k === 'fx') UI.set(k, Number(i.value) / 100);
@@ -116,7 +109,6 @@ export const Menu = {
     this.tab(UI.touch ? 'touch' : 'keys', false);
   },
 
-  /** Put the settings' controls where the preferences are. */
   sync(): void {
     const p = UI.prefs, q = (id: string): HTMLInputElement => dlg.querySelector<HTMLInputElement>(`#ui-${id}`)!;
     for (const k of ['volume', 'music', 'fx'] as const) {
@@ -127,16 +119,12 @@ export const Menu = {
     dlg.querySelectorAll<HTMLInputElement>('input[name="ui-size"]').forEach((i) => { i.checked = (i.value === 'large') === p.big; });
   },
 
-  /** Open the menu (the game stops), at a page. `alone`: that page by itself (from the title), closed by its Back. */
   show(to: Page = 'main', from: HTMLElement | null = null, keep = true, alone = false): void {
     if (Gate.on) return;
     if (!dlg.open) {
       solo = alone;
-      // the focus goes back where it was on closing; unless the menu was opened by a click, when it goes back to the game
       before = keep && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-      // (a page opened from the title goes back to the button that opened it)
       if (alone && from) before = from;
-      // a shot being held is called off, not thrown when the game comes back
       Shot.cancel();
       UI.paused = true; Input.off = true; Input.release();
       if (!alone) Sound.ui('pause');
@@ -151,11 +139,10 @@ export const Menu = {
     if (to === 'main') {
       dlg.querySelector<HTMLButtonElement>('[data-do="show"]')!.disabled = !Gate.can();
       let where = '';
-      try { where = level(LADDER[Game.rung].level).name; } catch { /* none */ }
+      try { where = level(LADDER[Game.rung].level).name; } catch {  }
       dlg.querySelector('[data-where]')!.textContent = `${where} · You ${Match.score[0]}${Hud.rival() ? ` – ${Match.score[1]} ${Hud.rival()}` : ` of ${Match.to}`}`;
       (back ?? dlg.querySelector<HTMLElement>('.btn[data-do="resume"]')!).focus();
     } else {
-      // a new page: its heading takes the focus, so it is read out, and Tab goes on from there
       dlg.querySelector<HTMLElement>(`#ui-h-${to}`)!.focus();
     }
   },
@@ -164,7 +151,6 @@ export const Menu = {
     if (!dlg.open) return;
     dlg.close();
     page = 'main'; solo = false;
-    // (back to the title, if play has not begun: the game's keys stay off)
     UI.paused = false; Input.off = !UI.started;
     if (before?.isConnected) before.focus({ preventScroll: true });
     else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -187,12 +173,10 @@ export const Menu = {
       if (page === 'main' || solo) this.close(); else this.show('main');
       return;
     }
-    // the tabs: arrows go between them
     const t = (e.target as HTMLElement).dataset?.tab;
     if (t && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); Sound.ui('move'); this.tab(t === 'keys' ? 'touch' : 'keys', true); return; }
     if (e.key !== 'Tab') return;
     Sound.ui('move');
-    // Tab goes round inside the page that is up, never out of it
     const all = [...dlg.querySelectorAll<HTMLElement>(`.page[data-page="${page}"] :is(${FOCUSABLE})`)].filter((n) => n.offsetParent !== null && n.tabIndex >= 0);
     if (!all.length) return;
     const first = all[0], last = all[all.length - 1], at = document.activeElement;
@@ -201,7 +185,6 @@ export const Menu = {
     else if (!e.shiftKey && (at === last || !inside)) { e.preventDefault(); first.focus(); }
   },
 
-  /** The match from the start: nil-nil, the ball in his hands at the top of the key. */
   restart(): void {
     Match.start(Match.to);
     Game.hero.put(0, 7.4);

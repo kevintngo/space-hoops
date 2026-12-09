@@ -1,7 +1,3 @@
-// For review pictures only: the whole page as the player sees it (the game's picture with the screens over it), at the
-// page's own size, kept by the dev server as art/review/shots/<name>.jpg. The screens are drawn through an SVG
-// foreignObject, with the style sheet, the pictures and the gauge's canvas put inline, so nothing is fetched.
-//   hoops.Screens.keep('title-desktop')
 import { Game } from '../game/game';
 import { Post } from '../engine/post';
 
@@ -9,7 +5,6 @@ export async function keep(name: string, scale = 1): Promise<string> {
   const w = innerWidth, h = innerHeight, gl = document.getElementById('gl') as HTMLCanvasElement;
   const ui = document.getElementById('ui')!;
   const clone = ui.cloneNode(true) as HTMLElement;
-  // what a clone does not carry: canvases' pictures, pictures' files, the open dialog's state
   const cvs = ui.querySelectorAll('canvas'), ccs = clone.querySelectorAll('canvas');
   cvs.forEach((c, i) => {
     const img = document.createElement('img');
@@ -17,7 +12,6 @@ export async function keep(name: string, scale = 1): Promise<string> {
     img.style.position = 'absolute'; img.style.left = '0'; img.style.top = '0';
     ccs[i].replaceWith(img);
   });
-  // (each picture put inline at the size it is drawn, twice over: a picture inside an SVG picture fails if it is large)
   const lims = [...ui.querySelectorAll('img')], cims = [...clone.querySelectorAll('img')].filter((i) => !i.src.startsWith('data:'));
   lims.forEach((li, i) => {
     const ci = cims[i], r = li.getBoundingClientRect();
@@ -29,8 +23,6 @@ export async function keep(name: string, scale = 1): Promise<string> {
   });
   const live = ui.querySelectorAll<HTMLElement>('*'), dead = clone.querySelectorAll<HTMLElement>('*');
   live.forEach((n, i) => {
-    // (the picture is drawn afresh, so a fade or a slide part way through would show at its end: each element keeps how
-    // it looks this moment; and a modal dialog, which stands above everything, is put on top)
     const cs = getComputedStyle(n), d = dead[i];
     if (!d) return;
     d.style.opacity = cs.opacity; d.style.transform = cs.transform; d.style.filter = cs.filter; d.style.visibility = cs.visibility;

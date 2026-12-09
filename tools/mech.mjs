@@ -1,15 +1,3 @@
-// The rival: a chibi mech in a faceless helmet who wears a basketball jersey. His body is made the way the hero's is
-// (tools/cast.mjs mech views|cut|model|rig, from art/cast/mech/concept.png); his armour is a set of separate hard
-// pieces, each fitted to one bone and drawn as one more skinned mesh, `armor`, in the same file as the body.
-//
-//   node tools/mech.mjs concepts            art/cast/mech/concept-{a,b,c,d}.png + concepts.jpg   (Nano Banana 3, paid)
-//   node tools/mech.mjs core <a|b|c|d>      art/cast/mech/concept.png: the chosen concept stripped to what is one skin
-//   node tools/mech.mjs refs [piece ...]    art/cast/mech/parts/<piece>.png: each armour piece alone (Nano Banana 3, paid)
-//   node tools/mech.mjs parts [piece ...]   art/cast/mech/parts/<piece>.glb: each piece as a model (Tripo H3.5, paid)
-//   node tools/mech.mjs armor               Blender, tools/blender/armor.py: the pieces cleaned or rebuilt, fitted by
-//                                           art/cast/mech/armor.json, bound, packed, and added to public/assets/cast/mech/model.glb
-//
-// A step whose output is already on disk is skipped unless --force is given.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -23,7 +11,6 @@ const [cmd, ...rest] = process.argv.slice(2);
 const force = rest.includes('--force');
 const args = rest.filter((a) => !a.startsWith('--'));
 
-// ---- the look, said once
 const STYLE = `Smooth stylised 3D render in exactly the style of the reference picture: a toy-like chibi figure with a big head about a third of his height, a short barrel body, short arms and legs, big chunky hands and big chunky boots. Soft even studio lighting, clean matte and satin materials, flat clean base colours, crisp hard edges on hard parts. Pure plain white background, no ground shadow, no text other than the jersey number, no logos.`;
 
 const BODY = (jersey, armour, helmet, lights) => `Design an original character for a cartoon basketball game: a small chibi robot basketball player, a machine and not a human, with the same proportions, scale and rendering style as the character in the reference picture. Show him three times side by side on one sheet at the same scale: from the front, from three-quarters front, and from behind.
@@ -66,7 +53,6 @@ async function concepts() {
   }
 }
 
-// The core body: what must be one deforming skin. The helmet's place is kept by a plain round head.
 const CORE = `Redraw this character as his bare body only, for 3D modelling, keeping exactly his proportions, size, pose spacing and jersey: take off ALL of his armour and his helmet.
 
 What remains, and nothing else: the dark graphite undersuit body (smooth, simple, fitted) wearing the same sleeveless basketball jersey and long basketball shorts, same colours, same trim, same number 21 on the chest. On top: a plain smooth round dark graphite head of the same size as the helmet was, slightly egg shaped, with a short clearly narrower neck under it; no face, no features, no visor, no ears. Simple large rounded mitten hands in dark graphite with the thumb shown. Simple plain rounded dark graphite shoes pointing forward. No armour plates, no pauldrons, no gauntlets, no knee caps, no greaves, no boots, no back pack, no collar ring, no chest unit.
@@ -85,7 +71,6 @@ async function core() {
   console.log('saved art/cast/mech/concept.png');
 }
 
-// ---- the armour pieces, each alone. One of each mirrored pair (his LEFT one).
 const PIECE = (what) => `From the character in the reference picture, draw ONE of his armour pieces alone, as an isolated hard-surface prop for 3D modelling: ${what}
 
 Show only that piece, nothing else: no body, no jersey, no stand, no other parts. Seen from three-quarters front and a little above, centred, filling most of the picture. Same colours and finish as on the character: crisp bevelled edges, flat clean panels, clear panel lines, a smooth satin finish, simple flat colours, no wear, no stickers, no text. Soft even studio lighting, pure plain white background, no shadow.`;
@@ -110,7 +95,6 @@ async function refs() {
   }
 }
 
-// Tripo H3.5 from one picture, geometry only (the paint is the armour atlas's): $0.30, detailed geometry +$0.15.
 async function parts() {
   for (const k of args.length ? args : Object.keys(PIECES)) {
     const out = join(PARTS, `${k}.glb`);
@@ -125,7 +109,6 @@ async function parts() {
 }
 
 function armor() {
-  // the body as the rig step left it, kept aside: the armour is always fitted to that, never to its own last output
   const cast = join(ROOT, 'public/assets/cast/mech'), kept = join(WORK, 'body.glb');
   if (!existsSync(kept) || statSync(join(cast, 'rig.json')).mtimeMs > statSync(kept).mtimeMs) copyFileSync(join(cast, 'model.glb'), kept);
   const out = execFileSync(BLENDER, ['-b', '--factory-startup', '--python', join(ROOT, 'tools/blender/armor.py'), '--',

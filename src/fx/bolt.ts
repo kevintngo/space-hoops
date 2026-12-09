@@ -1,21 +1,9 @@
-// Lightning, and anything else drawn as a glowing line: bolts, the arcs that crawl over steel, a ball's trail.
-//
-// A bolt's path is made by halving: a straight line from one end to the other, its middle pushed aside at random, then
-// the middle of each half pushed aside (by a share of that half's length), and so on, five or six times over. The first
-// few, coarse halvings draw from one stream of chance and the fine ones from another, so a bolt can be struck again with
-// the same great shape and a new fine jag (a re-strike flickers; it does not jump about).
-//
-// Every line is a strand: a ribbon of up to N points, turned to face the eye and widened on the screen (so a far bolt
-// is still a line, never a dotted nothing). Each is drawn twice in the one mesh: a thin hot core along the exact path,
-// and a wide soft glow along a smoothed copy of it. How bright each layer is, how far down the strand has grown (a
-// leader coming down), and whether it is cold (electric) or warm are set per strand without touching the geometry.
 import { BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, Mesh, OneFactor, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, AddEquation } from 'three';
 
-/** points in a strand at most (six halvings) */
 export const N = 65;
 const VPL = N * 2, VPS = VPL * 2, IPS = (N - 1) * 12;
 
-const VERT = /* glsl */ `
+const VERT =  `
 #define S __S__
 uniform vec4 uA[S], uB[S];
 uniform vec2 uViewport;
@@ -29,7 +17,6 @@ void main(){
   vec4 vp = viewMatrix*vec4(position, 1.);
   vec4 c = projectionMatrix*vp;
   vec4 cp = projectionMatrix*viewMatrix*vec4(aPrev, 1.), cn = projectionMatrix*viewMatrix*vec4(aNext, 1.);
-  // which way the line runs on the screen here (the mean of the two segments that meet), and across it
   vec2 hv = uViewport*0.5, sc = c.xy/c.w*hv;
   vec2 d1 = sc - cp.xy/cp.w*hv, d2 = cn.xy/cn.w*hv - sc;
   float l1 = length(d1), l2 = length(d2);
@@ -38,26 +25,22 @@ void main(){
   vec2 t = d1 + d2; float lt = length(t); t = lt > 1e-3 ? t/lt : d1;
   vec2 n = vec2(-t.y, t.x);
   float miter = min(1./max(dot(n, vec2(-d1.y, d1.x)), 0.5), 2.);
-  // metres to pixels, here
   float k = projectionMatrix[1][1]*hv.y/c.w;
   float hw = A.z*aInfo.y*k, core = A.w*aInfo.y*k;
   float coreDrawn = max(core, 0.8);
   float ext = aSide.z > 0.5 ? max(hw, 2.) : coreDrawn*4. + 1.;
-  // drawn as if a little nearer than it is, so what it crawls over does not swallow it
   if (B.z > 0.) { float dist = length(vp.xyz); vec4 cb = projectionMatrix*vec4(vp.xyz*max(0.05, 1. - B.z/max(dist, 1e-3)), 1.); c.z = cb.z/cb.w*c.w; }
   c.xy += n*(aSide.x*ext*miter)/hv*c.w;
   gl_Position = c;
   vAcross = aSide.x*ext; vExt = ext; vHw = max(hw, 1.); vCore = coreDrawn;
-  // (a core thinner than a pixel is drawn a pixel wide, and dimmer by as much)
   vI = vec2(A.x*aInfo.z*clamp(core/coreDrawn, 0.25, 1.), A.y*aInfo.z);
   vAlong = aInfo.x; vHead = B.x <= 0. ? 1. : B.x; vLayer = aSide.z; vWarm = B.y;
 }`;
 
-const FRAG = /* glsl */ `precision highp float;
+const FRAG =  `precision highp float;
 varying float vAcross, vExt, vHw, vCore, vAlong, vHead, vLayer, vWarm;
 varying vec2 vI;
 void main(){
-  // a leader coming down: only what it has reached is drawn, its tip brightest
   float behind = vHead - vAlong;
   float m = clamp(behind*160. + 0.5, 0., 1.);
   if (m <= 0.) discard;
@@ -73,24 +56,19 @@ void main(){
   gl_FragColor = vec4(c*edge*m, 1.);
 }`;
 
-// ---- chance: two streams, for the coarse shape and the fine jag ----
 let sa = 1, sb = 1;
 const mul = (s: number): number => { let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ra = (): number => mul((sa = (sa + 0x6d2b79f5) | 0));
 const rb = (): number => mul((sb = (sb + 0x6d2b79f5) | 0));
 
 export interface Route {
-  /** how far a middle is pushed aside, as a share of its half's length; and how much more for each finer halving */
   rough: number; grow?: number;
-  /** the way most of the jag goes (across the eye's view, for a bolt), and how much goes the other way (towards it) */
   side: Vector3; depth?: number;
-  /** how many of the halvings are coarse (keep their shape through a re-strike) */
   coarse?: number;
   seedA: number; seedB: number;
 }
 const _t = new Vector3(), _u = new Vector3(), _w = new Vector3();
 
-/** A jagged path from a to b, written into `out` (from point `at`): 2^levels + 1 points. Returns how many. */
 export function path(out: Float32Array, a: Vector3, b: Vector3, levels: number, o: Route, at = 0): number {
   const L = Math.max(1, Math.min(6, levels | 0)), n = (1 << L) + 1, base = at * 3;
   sa = o.seedA | 0 || 1; sb = o.seedB | 0 || 1;
@@ -112,7 +90,6 @@ export function path(out: Float32Array, a: Vector3, b: Vector3, levels: number, 
       if (_u.lengthSq() < 1e-6) _u.set(0, _t.z, -_t.y);
       _u.normalize();
       _w.crossVectors(_t, _u);
-      // now and then a kink much sharper than the rest: what makes it read as lightning and not as a wiggle
       let x = rnd() * 2 - 1;
       if (rnd() < 0.14) x *= 1.75;
       const y = rnd() * 2 - 1, f = (0.5 + (rnd() - 0.5) * 0.4) * len, amp = rel * len, p = base + i * 3;
@@ -125,7 +102,6 @@ export function path(out: Float32Array, a: Vector3, b: Vector3, levels: number, 
   return n;
 }
 
-/** How a strand narrows and fades from its first point to its last; `ends`: both ends fade in over this share. */
 export interface Taper { w0?: number; w1?: number; i0?: number; i1?: number; ends?: number }
 const PLAIN: Taper = {};
 
@@ -140,7 +116,6 @@ export class Strands {
   private smA = new Float32Array(N * 3); private smB = new Float32Array(N * 3);
   readonly uViewport = { value: new Vector2(1920, 1080) };
   live = 0;
-  /** per point widths and brightnesses, for a strand that is not a plain taper (a trail): set before shape() */
   wv: Float32Array | null = null; iv: Float32Array | null = null;
 
   constructor(cap: number) {
@@ -176,7 +151,6 @@ export class Strands {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; this.mesh.visible = false;
   }
 
-  /** A free strand (-1 if none): `hw` its glow's half width and `core` its core's (m), `nearer` (m) how far it is drawn in front of itself. */
   take(hw: number, core: number, warm = 0, nearer = 0): number {
     for (let i = 0; i < this.cap; i++) {
       if (this.busy[i]) continue;
@@ -192,12 +166,10 @@ export class Strands {
     this.busy[s] = 0; this.live--; this.A[s].x = this.A[s].y = 0;
     this.range();
   }
-  /** How bright its core and its glow are now, and how far down it has grown (1: all of it). */
   set(s: number, core: number, glow: number, head = 1): void {
     if (s < 0) return;
     this.A[s].x = Math.max(0, core); this.A[s].y = Math.max(0, glow); this.B[s].x = head >= 0.9999 ? 0 : Math.max(1e-3, head);
   }
-  /** Lay a strand along n points of `pts` (from point `at`): the core on them, the glow on a smoothed copy. */
   shape(s: number, pts: Float32Array, n: number, taper: Taper = PLAIN, at = 0): void {
     if (s < 0) return;
     n = Math.max(2, Math.min(N, n));
@@ -242,7 +214,6 @@ export class Strands {
     this.geo.setDrawRange(0, top * IPS);
     this.mesh.visible = top > 0;
   }
-  /** Before each frame: the size of the picture it is drawn into. (Only what was reshaped is uploaded: three clears the ranges once it has.) */
   frame(w: number, h: number): void { this.uViewport.value.set(w, h); }
   clear(): void {
     for (let i = 0; i < this.cap; i++) { this.busy[i] = 0; this.A[i].x = this.A[i].y = 0; }

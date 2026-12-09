@@ -1,5 +1,3 @@
-// A small client for fal.ai: queue a job, wait for it, fetch what it made. Every paid call is noted in art/spend.jsonl.
-// The key comes from FAL_KEY or FAL_API_KEY, or from a .env file in this folder or the one above. It is never printed.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
@@ -7,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LEDGER = join(ROOT, 'art', 'spend.jsonl');
-/** Stop if the ledger says this much has been spent (dollars): a guard against a loop, not a budget. */
 const LIMIT = 60;
 
 function key() {
@@ -41,7 +38,6 @@ export function spent() {
   return sum;
 }
 
-/** Run one job on fal and return its result. `usd` is what it is expected to cost, for the ledger. */
 export async function falRun(endpoint, input, { usd = 0, note = '' } = {}) {
   if (spent() + usd > LIMIT) throw new Error(`the ledger is at $${spent().toFixed(2)}; the guard is $${LIMIT}`);
   const job = await api(`https://queue.fal.run/${endpoint}`, { method: 'POST', body: JSON.stringify(input) });
@@ -61,7 +57,6 @@ export async function falRun(endpoint, input, { usd = 0, note = '' } = {}) {
 }
 
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
-/** Put a local file where fal can read it; returns its address. */
 export async function falUpload(file) {
   const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
   const slot = await api('https://rest.alpha.fal.ai/storage/upload/initiate', { method: 'POST', body: JSON.stringify({ file_name: basename(file), content_type: type }) });
@@ -70,7 +65,6 @@ export async function falUpload(file) {
   return slot.file_url;
 }
 
-/** Save what is at `url` to `file`. */
 export async function fetchTo(url, file) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`could not fetch the result (${res.status})`);
@@ -78,7 +72,6 @@ export async function fetchTo(url, file) {
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
-/** Draw a picture from words with GPT Image 2.6 Sunburst, or from words and pictures (`refs`: their addresses). Returns its address. */
 export async function falImage(prompt, file, { refs = [], size = 'square_hd', note = '' } = {}) {
   const endpoint = `openai/gpt-image-2.6/sunburst/${refs.length ? 'edit' : 'text-to-image'}`;
   const out = await falRun(endpoint, { prompt, image_size: size, quality: 'high', output_format: 'png', num_images: 1, ...(refs.length ? { image_urls: refs } : {}) }, { usd: 0.25, note });
@@ -86,7 +79,6 @@ export async function falImage(prompt, file, { refs = [], size = 'square_hd', no
   return out.images[0].url;
 }
 
-/** Draw a picture with Nano Banana 3, from words alone or from words and pictures (`refs`: their addresses). Returns its address. */
 export async function falBanana(prompt, file, { refs = [], aspect = '16:9', note = '' } = {}) {
   const endpoint = `google/nano-banana-3${refs.length ? '/edit' : ''}`;
   const out = await falRun(endpoint, { prompt, resolution: '2K', aspect_ratio: aspect, output_format: 'png', thinking_level: 'high', ...(refs.length ? { image_urls: refs } : {}) }, { usd: 0.2, note });

@@ -7,7 +7,6 @@ import { S, choose } from './kit';
 
 const ID = 'blender-grid';
 
-/** Stop 9: everything the Blender scripts built, on one sheet over the court (show/grid.ts). */
 export function blender(): Chapter {
   const mode = choose<GridMode>('paint');
   const grid = (): Grid | undefined => Hall.get(ID) as Grid | undefined;
@@ -35,11 +34,9 @@ export function blender(): Chapter {
       return true;
     },
     enter: () => {
-      // (the players wait behind the sheet, out of its way)
       S.heroAt(-7.6, -2.2, 0, 5); S.rivalAt(7.6, -2.2, 0, 5);
       grid()?.choose(-1, false);
     },
-    // (a double-click: the tile goes back, and the eye to the whole sheet)
     reset: () => { grid()?.choose(-1, false); },
     leave: () => { grid()?.choose(-1, false); },
   };

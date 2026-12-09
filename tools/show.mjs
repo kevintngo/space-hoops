@@ -1,11 +1,3 @@
-// The presentation's facts and exhibits: what "How it was made" (src/show) loads, built from the working files in art/
-// and the ledger of paid requests. Nothing here is paid for, and it can be run again at any time.
-//
-//   node tools/show.mjs            everything
-//   node tools/show.mjs facts      public/assets/show/facts.json: requests and cost by model, triangle counts, the request shown
-//   node tools/show.mjs meshes     public/assets/show/mesh/<id>-raw.glb: each generated body, thinned, untextured, compressed
-//   node tools/show.mjs pictures   public/assets/show/pic/*.webp: the pictures shown as boards in the hall
-//   node tools/show.mjs fonts      public/assets/show/fonts: the three typefaces and their licence
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,21 +29,14 @@ const RAW = [
 ];
 
 const PICTURES = [
-  { from: 'cast/guard/concept.png', to: 'guard-concept', w: 1600 },
   { from: 'cast/guard/views.png', to: 'guard-views', w: 2048 },
-  { from: 'concept/point-guard-expressions.png', to: 'guard-faces', w: 1024 },
   { from: 'cast/mech/chosen.png', to: 'mech-concept', w: 1600 },
   { from: 'concept/fantasy/court-station.png', to: 'place-concept', w: 2048, q: 84 },
-  { from: 'decals/sheet-A.png', to: 'decals-a', w: 1400 },
-  { from: 'decals/sheet-B.png', to: 'decals-b', w: 1600 },
-  { from: 'decals/sheet-C.png', to: 'decals-c', w: 1400 },
   { from: 'plants/sheet-A.png', to: 'plants-a', w: 1400 },
-  { from: 'cast/mech/concept.png', to: 'mech-core', w: 1600 },
   { from: 'cast/mech/views.png', to: 'mech-views', w: 2048 },
   { from: '../public/assets/cast/guard/face.png', to: 'guard-atlas', w: 2048, flat: '#ffffff' },
 ];
 
-/** pictures set side by side as one board: the surfaces, the outside's skins */
 const STRIPS = [
   { to: 'surfaces', from: ['surfaces/deckplate.png', 'surfaces/paintpanel.png', 'surfaces/treadplate.png', 'surfaces/galvanised.png'], h: 512, gap: 16 },
   { to: 'outside', from: ['outside/hull.png', 'outside/cells.png', 'outside/foil.png'], h: 512, gap: 16 },
@@ -163,8 +148,6 @@ async function pictures() {
       .webp({ quality: 82, effort: 5 }).toFile(to);
     console.log(`${st.to}.webp ${kb(to)} KB`);
   }
-  const svg = join(ART, 'brand', 'fal-logo.svg');
-  if (existsSync(svg)) copyFileSync(svg, join(OUT, 'fal.svg'));
 }
 
 const OFL = (names) => `The typefaces in this folder are used under the SIL Open Font License, Version 1.1.

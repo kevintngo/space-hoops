@@ -1,10 +1,6 @@
-// What the cut scenes lay over the picture: the letterbox (2.39:1, eased in and out), a veil for the soft fades of the
-// reduced-motion cut, a name plate, and the skip prompt with its fill (Hold Space; on touch, a Skip chip held down).
-// All of it is driven from the scene's own clock each frame (so a picture taken at any instant shows it as it is), and
-// sits inside #ui so the review pictures carry it. Its style is its own.
 import { UI } from '../ui/state';
 
-const CSS = /* css */ `
+const CSS =  `
 #ui .cine { position: absolute; inset: 0; z-index: 30; pointer-events: none; display: none; }
 #ui .cine.on { display: block; }
 #ui .cine .cb { position: absolute; left: 0; right: 0; height: var(--cb, 0px); background: #000; }
@@ -31,7 +27,6 @@ export interface Look { bars: number; veil: number; name: number; prompt: number
 let root: HTMLElement | null = null, skip: HTMLElement | null = null, cbH = 0;
 
 export const Screen = {
-  /** the chip was pressed (touch) / let go */
   onPress: (_down: boolean): void => {},
 
   init(): void {
@@ -55,13 +50,11 @@ export const Screen = {
     }
     this.mount();
   },
-  /** (the screens' root is made after this module may first be asked: put in it when it is there) */
   mount(): void {
     const ui = document.getElementById('ui');
     if (root && ui && root.parentElement !== ui) ui.appendChild(root);
   },
 
-  /** The bars' full height (px) on this screen: what a 2.39:1 frame leaves, at most an eighth of the height each. */
   barMax(): number {
     const w = innerWidth, h = innerHeight;
     return Math.max(0, w >= h ? (h - w / 2.39) / 2 : Math.min((h - w / 2.39) / 2, h * 0.125));

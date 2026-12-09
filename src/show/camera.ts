@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { Rect } from './layout';
 
-export type V3 = [number, number, number];
+type V3 = [number, number, number];
 export interface Shot {
   p: V3 | Vector3;
   a: V3 | Vector3;
@@ -38,7 +38,6 @@ export class Rig {
   private t = 0; private dur = 1; private moving = false;
   private shot: Shot | (() => Shot) | null = null;
   private home: Shot | (() => Shot) | null = null;
-  /** the viewer: once the presenter zooms, turns or pans, the camera is theirs until a double-click or the next step */
   free: { p: Vector3; a: Vector3 } | null = null;
   limits = { near: 0.4, far: 14, orbit: true };
   private spin = { yaw: 0, pitch: 0, x: 0, y: 0 };
@@ -49,13 +48,11 @@ export class Rig {
   calm = false;
   hush = 0;
   out = { p: new Vector3(), a: new Vector3(), fov: 42 };
-  /** the part of the screen the shot is framed for (the rest is under the words), eased toward `room` */
   view: Rect = { x: 0, y: 0, w: 1, h: 1 };
   room: Rect = { x: 0, y: 0, w: 1, h: 1 };
   ref = 16 / 9;
   screen = { w: 1, h: 1 };
 
-  /** frame the shots for `clear`, a part of a W x H screen; `ref` is its shape on the screen the shots were set on */
   compose(clear: Rect, W: number, H: number, ref: number, instant = false): void {
     this.room = { ...clear }; this.ref = ref; this.screen.w = W; this.screen.h = H;
     if (instant || this.calm || this.view.w <= 1) this.view = { ...clear };
@@ -103,7 +100,6 @@ export class Rig {
     this.t = 0; this.moving = true;
   }
 
-  /** back to the step's own composed view */
   reset(): void { if (this.home) this.go(this.home); }
 
   private take(): { p: Vector3; a: Vector3 } {
@@ -111,7 +107,6 @@ export class Rig {
     return this.free;
   }
 
-  /** turn round the point looked at, by screen pixels */
   orbit(dx: number, dy: number, fling = false): void {
     if (!this.limits.orbit) { this.pan(dx, dy, fling); return; }
     if (fling) { this.spin.yaw = -dx * 0.006; this.spin.pitch = -dy * 0.006; return; }
@@ -126,7 +121,6 @@ export class Rig {
     this.floor();
   }
 
-  /** slide the view, by screen pixels */
   pan(dx: number, dy: number, fling = false): void {
     if (fling) { this.spin.x = dx; this.spin.y = dy; return; }
     const f = this.take();
@@ -137,7 +131,6 @@ export class Rig {
     this.floor();
   }
 
-  /** come closer by `k` (below 1) or go back (above 1), keeping the point `at` where it is on the screen */
   zoom(k: number, at: Vector3): void {
     const f = this.take(), L = this.limits;
     const d = f.p.distanceTo(at), r = f.p.distanceTo(f.a);
@@ -148,7 +141,6 @@ export class Rig {
     this.floor();
   }
 
-  /** never under the floor, and never so far off that the subject is lost */
   private floor(): void {
     const f = this.free!;
     if (f.p.y < 0.08) { const d = 0.08 - f.p.y; f.p.y += d; f.a.y += d; }
@@ -217,8 +209,6 @@ export class Rig {
     cam.position.copy(this.out.p);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.out.a);
-    // the shot's lens covers the clear region; the whole screen sees more. The camera turns so the aim sits in the
-    // middle of the clear region (a turn, not an off-centre lens, so the depth effects in post stay true)
     const v = this.view, W = this.screen.w, H = this.screen.h;
     const t = tanOf(this.out.fov) * (H / v.h);
     const nx = ((v.x + v.w / 2) / W) * 2 - 1, ny = 1 - ((v.y + v.h / 2) / H) * 2;

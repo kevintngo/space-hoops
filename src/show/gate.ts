@@ -39,7 +39,6 @@ export const Gate = {
     return `<button type="button" class="${cls} show-entry" ${attr}>${MARK}<span class="lbl">${this.label}</span></button>`;
   },
 
-  /** every layer of the game's own interface (all of it lives under #ui) taken off the page, or given back */
   hush(on: boolean): void { this.style(); document.documentElement.classList.toggle('show-on', on); },
 
   can(): boolean {

@@ -4,29 +4,26 @@ import {
 } from 'three';
 import { camera, renderer, scene } from '../engine/post';
 
-/** How soft the hall goes behind the words, at full strength: blur in pixels at 1080p, how much darker (0..1), how much
- *  of its colour is taken out (0..1). The owner's two dials are BLUR and DIM. */
-export const BLUR = 14;
-export const DIM = 0.6;
-export const GREY = 0.35;
-/** seconds to ease from sharp to soft, or back */
-export const EASE = 0.4;
+const BLUR = 14;
+const DIM = 0.6;
+const GREY = 0.35;
+const EASE = 0.4;
 
 const LAYER = 7;
-const VS = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
-const DOWN = /* glsl */ `uniform sampler2D tSrc; uniform vec2 uTexel; varying vec2 vUv;
+const VS =  `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+const DOWN =  `uniform sampler2D tSrc; uniform vec2 uTexel; varying vec2 vUv;
 void main(){
   vec3 c = texture2D(tSrc, vUv + uTexel*vec2(-1., -1.)).rgb + texture2D(tSrc, vUv + uTexel*vec2(1., -1.)).rgb
          + texture2D(tSrc, vUv + uTexel*vec2(-1., 1.)).rgb + texture2D(tSrc, vUv + uTexel*vec2(1., 1.)).rgb;
   gl_FragColor = vec4(c*0.25, 1.);
 }`;
-const BLUR_FS = /* glsl */ `uniform sampler2D tSrc; uniform vec2 uStep; varying vec2 vUv;
+const BLUR_FS =  `uniform sampler2D tSrc; uniform vec2 uStep; varying vec2 vUv;
 void main(){
   vec3 c = vec3(0.); float w = 0.;
   for (int i = -6; i <= 6; i++) { float f = float(i); float k = exp(-f*f/18.); c += texture2D(tSrc, vUv + uStep*f).rgb*k; w += k; }
   gl_FragColor = vec4(c/w, 1.);
 }`;
-const MIX = /* glsl */ `uniform sampler2D tSharp, tSoft, tMask; uniform float uK, uDim, uGrey, uMask; uniform vec2 uMTexel; varying vec2 vUv;
+const MIX =  `uniform sampler2D tSharp, tSoft, tMask; uniform float uK, uDim, uGrey, uMask; uniform vec2 uMTexel; varying vec2 vUv;
 void main(){
   vec3 a = texture2D(tSharp, vUv).rgb, b = texture2D(tSoft, vUv).rgb;
   float m = 0.;
@@ -83,7 +80,6 @@ export const Focus = {
   get amount(): number { return k; },
   get words(): boolean { return want > 0.5 && !masked; },
 
-  /** null: a words step, the whole hall soft; a list: an exhibit step, these sharp over the soft hall */
   set(subjects: Object3D[] | null, instant = false): void {
     for (const o of marked) o.traverse((c) => c.layers.disable(LAYER));
     marked = subjects ?? [];

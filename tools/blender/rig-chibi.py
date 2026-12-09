@@ -1,14 +1,3 @@
-# Rig a chibi player. A generated A-pose mesh goes in; a skinned, game-ready character comes out:
-#   - turned to face forward (its shoes say which way that is), stood on the ground, scaled to height, reduced to a triangle budget
-#   - a skeleton fitted by measuring the mesh: the neck is where it is narrowest under the head, the hands are what
-#     reaches furthest out to either side, the legs part where nothing crosses the middle
-#   - skin weights worked out limb by limb. An arm is what lies beyond the daylight between it and the trunk, seen from
-#     the front, so a hand that hangs beside a thigh never pulls the shorts with it
-#   - every joint left axis-aligned at rest (the mesh's own A-pose), so the game can drive them with plain rotations
-#
-# The body is a chibi: a head a third of its height, short limbs, big mitten hands that hang beside the shorts.
-#
-#   Blender -b --factory-startup --python tools/blender/rig-chibi.py -- in.glb out.glb out.json [--review dir] [--height 1.5] [--tris 30000] [--tex 2048]
 import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Quaternion, Vector
@@ -31,10 +20,6 @@ for o in list(bpy.context.scene.objects):
     if o != body: bpy.data.objects.remove(o, do_unlink=True)
 body.name = 'body'; me = body.data
 
-# ---- make it one skin. A generated mesh comes cut along the edges of its texture's patches: where two patches meet,
-# each has its own copy of the points. They are made one again before anything else, or cutting the mesh down to size
-# pulls every patch's edge its own way and the body comes open along its seams. (What the texture shows either side of
-# a seam stays with each face's own corner, so the picture is not disturbed.)
 def open_edges():
     bm = bmesh.new(); bm.from_mesh(me); n = sum(1 for e in bm.edges if e.is_boundary); bm.free(); return n
 co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
@@ -47,21 +32,17 @@ def pts(): return np.array([v.co[:] for v in me.vertices], dtype=np.float64)
 def put(P):
     me.vertices.foreach_set('co', P.ravel()); me.update()
 
-# ---- stand it up: Blender's z is up. Its arms are held out to its sides, so it is wider across than it is deep;
-# and its shoes stick out in front of its ankles.
 P = pts()
-if np.ptp(P[:, 0]) < np.ptp(P[:, 1]): P = P[:, [1, 0, 2]] * np.array([1, -1, 1])       # a quarter turn about z
+if np.ptp(P[:, 0]) < np.ptp(P[:, 1]): P = P[:, [1, 0, 2]] * np.array([1, -1, 1])
 P[:, 2] -= P[:, 2].min(); P *= HEIGHT / P[:, 2].max()
 P[:, 0] -= (P[:, 0].min() + P[:, 0].max()) / 2
 low = P[P[:, 2] < 0.07 * HEIGHT]; mid = P[(P[:, 2] > 0.3 * HEIGHT) & (P[:, 2] < 0.6 * HEIGHT) & (np.abs(P[:, 0]) < 0.08 * HEIGHT)]
-if low[:, 1].mean() > mid[:, 1].mean(): P[:, :2] *= -1                                 # the game looks along Blender's -y
+if low[:, 1].mean() > mid[:, 1].mean(): P[:, :2] *= -1
 P[:, 1] -= mid[:, 1].mean() if len(mid) else 0
-# (after any turn, the trunk is put back over the middle)
 mid = P[(P[:, 2] > 0.3 * HEIGHT) & (P[:, 2] < 0.6 * HEIGHT) & (np.abs(P[:, 0]) < 0.08 * HEIGHT)]
 P[:, 1] -= mid[:, 1].mean()
 put(P)
 
-# ---- fewer triangles
 n = sum(len(p.vertices) - 2 for p in me.polygons)
 if n > TRIS * 1.1:
     mod = body.modifiers.new('reduce', 'DECIMATE'); mod.ratio = TRIS / n
@@ -69,9 +50,8 @@ if n > TRIS * 1.1:
     print('[rig] cut down to %d triangles, %d open edges' % (sum(len(p.vertices) - 2 for p in me.polygons), open_edges()))
 for p in me.polygons: p.use_smooth = True
 P = pts(); N = len(P); H = HEIGHT
-X, Y, Z = P[:, 0], P[:, 1], P[:, 2]                                                    # across (+x: its left), back (-y: front), up
+X, Y, Z = P[:, 0], P[:, 1], P[:, 2]
 
-# ---- measure
 sstep = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, dtype=np.float64) - a) / (b - a), 0, 1))
 unit = lambda v: v / np.linalg.norm(v)
 def width_at(z, band=0.012):
@@ -80,16 +60,12 @@ def width_at(z, band=0.012):
 zs = np.linspace(0.5 * H, 0.82 * H, 80)
 neck_z = float(zs[int(np.argmin([width_at(z) for z in zs]))])
 
-# The arms. Seen from the front there is daylight between an arm and the trunk, from the hand up to the armpit, where
-# it closes. A fence down the middle of that daylight, and a second through the armpit square to the arm, mark off
-# what is arm. (No walking along the surface: a mitten that brushes the shorts stays a mitten.)
 ea = np.array([e.vertices[0] for e in me.edges]); eb = np.array([e.vertices[1] for e in me.edges])
-# (the daylight is looked for among more points than the mesh's corners: the middles of its edges and faces too)
 DENSE = np.vstack([P, (P[ea] + P[eb]) / 2, np.array([f.center[:] for f in me.polygons])])
 hand = {}; S = {}; E = {}; W = {}; ARM = {}
 for sd, sg in (('L', 1), ('R', -1)):
     xs = X * sg; qx = DENSE[:, 0] * sg; qz = DENSE[:, 2]
-    up = (xs > 0) & (Z > 0.2 * H)                                                     # (above the shoes, which stick out too)
+    up = (xs > 0) & (Z > 0.2 * H)
     reach = xs[up].max()
     hm = up & (xs > reach - 0.09 * H) & (Z < neck_z - 0.12 * H)
     tip = P[hm][np.argmin(P[hm][:, 2])]
@@ -103,7 +79,7 @@ for sd, sg in (('L', 1), ('R', -1)):
             if k >= 0: track.append((z, mid[k], gap[k])); prev = mid[k]; miss = 0
             elif prev is not None:
                 miss += 1
-                if miss >= 3: break                                                   # the armpit: the daylight has closed
+                if miss >= 3: break
         z += 0.004 * H
     track = np.array(track)
     if len(track) < 8: raise SystemExit('[rig] no daylight between the %s arm and the trunk: the arms must be held away from the body' % sd)
@@ -112,19 +88,16 @@ for sd, sg in (('L', 1), ('R', -1)):
     below = np.interp(Z, tz_, tx_)
     pre = (xs > below) & (Z < pit_z) & (Z > tip[2] - 0.01 * H)
     c0 = P[pre].mean(0); _, _, vt = np.linalg.svd(P[pre] - c0, full_matrices=False)
-    d = unit(vt[0]); d = d if d[2] < 0 else -d                                         # along the arm, towards the hand
-    # above the armpit the arm is buried in the shoulder: there the fence carries on up the way the arm itself runs
+    d = unit(vt[0]); d = d if d[2] < 0 else -d
     fence = np.where(Z > pit_z, pit_x + (Z - pit_z) * (d[0] * sg / d[2]), below)
     room = np.where(Z > pit_z, 0.006 * H, np.clip(np.interp(Z, tz_, tw_) * 0.2, 0.0005 * H, 0.004 * H))
     outside = sstep(-1, 1, (xs - fence) / room)
-    # the arm's own middle line, from two rings of it: one under the armpit, one half way to the hand
     pit = np.array([sg * pit_x, c0[1], pit_z]); along = (P - pit) @ d
     s0 = P[(xs > fence) & (along > 0.0) & (along < 0.03 * H)].mean(0)
     L = float((tip - s0) @ d)
     mid = (xs > fence) & (np.abs(along - 0.45 * L) < 0.03 * H)
     axis = unit(P[mid].mean(0) - s0)
     thick = float(np.median(np.linalg.norm(np.cross(P[mid] - s0, axis), axis=1)))
-    # the shoulder joint: up that middle line, to an arm's thickness under the top of the shoulder
     sh = s0.copy()
     for _ in range(3):
         over = (np.abs(xs - sh[0] * sg) < 0.012 * H) & (Z < neck_z - 0.004 * H) & (Z > pit_z) & (np.abs(Y - sh[1]) < 0.08 * H)
@@ -140,7 +113,6 @@ for sd, sg in (('L', 1), ('R', -1)):
     ARM[sd] = (arm, axis)
     print('[rig] %s arm: armpit %.3f, %.3f  shoulder %s  wrist %s  length %.3f' % (sd, pit_x, pit_z, np.round(S[sd], 3), np.round(W[sd], 3), L))
 
-# the legs part where nothing crosses the middle any more
 crotch = 0.0
 for z in np.linspace(0.2 * H, 0.6 * H, 160):
     if ((np.abs(Z - z) < 0.006 * H) & (np.abs(X) < 0.012 * H)).sum() > 0: crotch = float(z); break
@@ -165,7 +137,6 @@ PARENT = {'hips': None, 'torso': 'hips', 'head': 'torso', 'armL': 'torso', 'fore
           'legL': 'hips', 'shinL': 'legL', 'footL': 'shinL', 'legR': 'hips', 'shinR': 'legR', 'footR': 'shinR'}
 print('[rig] neck %.3f crotch %.3f' % (neck_z, crotch))
 
-# ---- who moves what
 Wt = {k: np.zeros(N) for k in J}
 arm_all = np.zeros(N)
 for sd in 'LR':
@@ -178,7 +149,6 @@ arm_all = np.clip(arm_all, 0, 1)
 rest = 1 - arm_all
 hd = sstep(neck_z - 0.012 * H, neck_z + 0.02 * H, Z) * rest
 Wt['head'] = hd; rest = rest - hd
-# the legs: under the hips, the left half and the right half
 leg_all = np.zeros(N)
 for sd, sg in (('L', 1), ('R', -1)):
     half = sstep(-0.012 * H, 0.012 * H, X * sg)
@@ -190,8 +160,6 @@ for sd, sg in (('L', 1), ('R', -1)):
 rest = np.clip(rest - leg_all, 0, 1)
 tz = sstep(hips[2] - 0.005 * H, torso[2] + 0.045 * H, Z)
 Wt['torso'] = rest * tz; Wt['hips'] = rest * (1 - tz)
-# smooth it a little along the surface, so no edge of the mesh has to stretch across a sudden change. Points that
-# share a place (the mesh is split along its texture's seams) are one point here, and stay together.
 _, wid = np.unique(np.round(P, 4), axis=0, return_inverse=True); wid = wid.ravel(); NW = int(wid.max()) + 1
 ia = np.concatenate([wid[ea], wid[eb]]); ib = np.concatenate([wid[eb], wid[ea]])
 deg = np.maximum(np.bincount(ia, minlength=NW), 1)
@@ -202,16 +170,12 @@ for k in Wt:
     Wt[k] = w[wid]
 tot = sum(Wt.values()); tot[tot < 1e-6] = 1
 for k in Wt: Wt[k] = Wt[k] / tot
-# which way each palm faces as it rests. A mitten is flattest across its palm; one hanging by the thigh has its palm
-# towards the body's middle (a curled hand's palm is not where its fingers point, and a pose that turns the hand
-# has to know which side is which, or every hand it asks for is turned by however far this is from straight back)
 for sd, sg in (('L', 1), ('R', -1)):
     m = Wt['hand' + sd] > 0.5
     n = np.linalg.svd(P[m] - P[m].mean(0), full_matrices=False)[2][2]
     hand[sd]['palm'] = n if n[0] * sg < 0 else -n
     print('[rig] %s palm faces %s' % (sd, np.round(n if n[0] * sg < 0 else -n, 3)))
 
-# ---- the skeleton, and the skin hung on it
 ad = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', ad); bpy.context.scene.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
 for name in PARENT:
@@ -224,11 +188,10 @@ for name in PARENT:
     for i in np.nonzero(w > 0.004)[0]: g.add([int(i)], float(w[i]), 'REPLACE')
 body.parent = rig; mod = body.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
 
-# ---- its pictures, no larger than the game needs
 for img in bpy.data.images:
     if img.size[0] > TEX: img.scale(TEX, TEX)
 
-game = lambda v: [round(float(v[0]), 4), round(float(v[2]), 4), round(float(-v[1]), 4)]                         # y up, z forward
+game = lambda v: [round(float(v[0]), 4), round(float(v[2]), 4), round(float(-v[1]), 4)]
 hm = (Z > neck_z + 0.02 * H)
 front = P[hm & (np.abs(X) < 0.03 * H)]
 nose = front[np.argmin(front[:, 1])]
@@ -243,7 +206,6 @@ bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=DST, export_format='GLB', export_skins=True, export_animations=False, export_yup=True, export_apply=False, export_image_format='WEBP', export_image_quality=90)
 print('[rig] wrote', DST, out['tris'], 'triangles')
 
-# ---- look at it: at rest, and bent the way the game will bend it
 if REVIEW:
     os.makedirs(REVIEW, exist_ok=True)
     sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'; sc.display.shading.light = 'STUDIO'; sc.display.shading.color_type = 'TEXTURE'
@@ -253,15 +215,13 @@ if REVIEW:
     def shot(name, yaw):
         cam.location = Vector((0, 0, 0.85)) + Vector((math.sin(yaw) * 6, -math.cos(yaw) * 6, 0)); cam.rotation_euler = (math.pi / 2, 0, yaw)
         sc.render.filepath = os.path.join(REVIEW, name + '.png'); bpy.ops.render.render(write_still=True)
-    def turn(name, axis, angle):        # about an axis in the game's frame (x across, y up, z forward), as the mesh rests
+    def turn(name, axis, angle):
         pb = rig.pose.bones[name]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(Vector(axis), angle)
     shot('rest_front', 0); shot('rest_side', math.pi / 2)
-    # a shot: both arms up and forward, elbows bent, a knee lifted
     turn('armR', (1, 0, 0), -2.3); turn('foreR', (1, 0, 0), -0.9); turn('armL', (1, 0, 0), -1.9); turn('foreL', (1, 0, 0), -1.2); turn('handR', (1, 0, 0), 0.5)
     turn('legL', (1, 0, 0), -1.0); turn('shinL', (1, 0, 0), 1.2); turn('torso', (1, 0, 0), -0.1); turn('head', (0, 1, 0), 0.5)
     shot('shot_front', 0.5); shot('shot_side', math.pi / 2); shot('shot_back', math.pi - 0.5)
     for pb in rig.pose.bones: pb.rotation_quaternion = Quaternion()
-    # a dribble crouch: arms out and down, deep knees, the trunk leant in
     turn('armR', (0, 0, 1), -0.7); turn('armL', (0, 0, 1), 0.9); turn('foreL', (1, 0, 0), -1.3); turn('foreR', (1, 0, 0), -0.6)
     turn('legL', (1, 0, 0), -0.9); turn('shinL', (1, 0, 0), 1.3); turn('legR', (1, 0, 0), 0.5); turn('shinR', (1, 0, 0), 0.9); turn('torso', (1, 0, 0), 0.35); turn('head', (1, 0, 0), -0.3)
     shot('crouch_front', 0.4); shot('crouch_side', math.pi / 2)

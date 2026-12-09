@@ -1,6 +1,3 @@
-# The ball: a sphere of even faces. Its seams and its pebbled skin are the game's (drawn by its shader).
-#
-#   Blender -b --factory-startup --python tools/blender/ball.py -- public/assets/models
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *

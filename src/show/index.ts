@@ -59,7 +59,6 @@ function find(at: string | number | null): number {
   return i < 0 ? 0 : i;
 }
 
-/** the hall's own pieces whose names match, e.g. 'court:^outside_' */
 function pieces(re: RegExp): Object3D[] {
   const out: Object3D[] = [];
   Court.group?.traverse((o) => { if (o !== Court.group && re.test(o.name) && !out.some((p) => p === o.parent)) out.push(o); });
@@ -86,7 +85,6 @@ function aimAt(x: number, y: number): Raycaster {
   ray.setFromCamera(ndc, camera);
   return ray;
 }
-/** the point under the pointer: on the subject if it is there, else as deep as what the camera looks at */
 let marked: Object3D[] = [];
 function under(x: number, y: number): Vector3 {
   const r = aimAt(x, y);
@@ -102,7 +100,6 @@ function sharpen(ids: string[] | null, instant = false): void {
   if (ids?.includes('all')) Focus.off(instant);
   else Focus.set(ids ? marked : null, instant);
 }
-/** where a subject is on the screen: its box, projected (pieces of the hall's shell, wider than 6 m, are left out) */
 const _b = new Box3(), _c = new Vector3();
 function onScreen(o: Object3D): Rect | null {
   o.updateMatrixWorld(true);
@@ -339,7 +336,7 @@ export const Show = {
   },
 
   at(chapter: string | number, s = 0): string {
-    if (!live) return 'closed';
+    if (!import.meta.env.DEV || !live) return 'closed';
     const c = typeof chapter === 'number' ? chapter : find(chapter);
     go(c, s, true);
     rig.settle();
@@ -347,7 +344,7 @@ export const Show = {
   },
 
   run(seconds: number, dt = 1 / 60): void {
-    if (!live) return;
+    if (!import.meta.env.DEV || !live) return;
     this.hold = true;
     let t = 0;
     for (; t < seconds - 1e-6; t += dt) { sim(dt); screen?.tick(dt, camera); }
@@ -356,9 +353,8 @@ export const Show = {
 
   play(): void { this.hold = false; last = performance.now(); },
 
-  /** the layout check for the step that is up: the words' panel against the subjects, the labels and their lines */
   audit(draw = false): { step: string; ok: boolean; problems: string[] } {
-    if (!screen) return { step: 'closed', ok: false, problems: ['closed'] };
+    if (!import.meta.env.DEV || !screen) return { step: 'closed', ok: false, problems: ['closed'] };
     const b = screen.boxes(), problems: string[] = [];
     const subs = marked.map((o) => ({ name: o.name || o.type, r: onScreen(o) })).filter((s): s is { name: string; r: Rect } => !!s.r);
     const extra = step().wipe ? [screen.wipe!.box.getBoundingClientRect()].map((r) => ({ name: 'wipe', r: { x: r.left, y: r.top, w: r.width, h: r.height } })) : [];
@@ -391,7 +387,7 @@ export const Show = {
   },
 
   async keep(name: string): Promise<string> {
-    if (!screen) return 'closed';
+    if (!import.meta.env.DEV || !screen) return 'closed';
     const w = innerWidth, h = innerHeight, gl = renderer.domElement;
     const src = screen.root, clone = src.cloneNode(true) as HTMLElement;
     const a = src.querySelectorAll<HTMLElement | SVGElement>('*'), b = clone.querySelectorAll<HTMLElement | SVGElement>('*');

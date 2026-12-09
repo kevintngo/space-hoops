@@ -1,20 +1,3 @@
-// What is outside Bay 07's window: another arm of the station, a shuttle that comes in to dock and goes again, and a
-// few asteroids. Its looks and its motion (levels/station.ts wears them; the model is tools/blender/stationprops.py,
-// its pictures tools/outside.mjs).
-//
-// Everything out there is lit as things are where there is no air: one hard key from the star (which is nearly behind
-// it, so what faces the window is mostly the night side), a faint cold fill, deep shadow, a bright rim where the star
-// grazes an edge, and the station's own floodlights, which pick its colours out of the dark in pools. The hull's
-// surfaces are told apart by their colour at each corner (see the model): thermal blanket in panels, bare aluminium,
-// solar cells, gold foil, radiators, paint; and the stencilled markings, picked out of one atlas by their uv.
-// Lamps are told apart the same way: ports (that now and then go dark, or come on), floodlights, navigation lights,
-// strobes, docking lights, the shuttle's engines. The lights that must be seen as points at any distance are drawn as
-// points too.
-//
-// What moves: the drum turns about the truss (a turn in 48 s), the wings track a few degrees, the dish nods, the
-// strobes double-flash, the shuttle comes in from the left, brakes with puffs of its thrusters, docks, waits, backs off
-// and leaves to the right (a round in 160 s), and the asteroids tumble. With reduced motion (UI.calm) nothing moves and
-// nothing flashes: the shuttle stays docked.
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Mesh, Object3D, Points, Quaternion, ShaderMaterial, Vector3, Vector4,
   type Material, type Texture,
@@ -24,14 +7,12 @@ import { NOISE, picture } from '../engine/surfaces';
 import { UI } from '../ui/state';
 import { TIME, vec3, type RGB } from '../world/paint';
 
-/** For tuning from the console (dev builds: `__outside`): the fill, the floodlights' colour and strength, the key's strength. */
 const LOOK = {
   fill: { value: new Vector3(0.006, 0.009, 0.02) },
   flood: { value: new Vector3(1.0, 0.86, 0.66) },
   floodPower: { value: 3.2 },
   key: { value: 3.0 },
   rim: { value: 0.5 },
-  /** the cells' sheen: what of the dark and the far light their glass gives back, so their grid reads on the night side */
   cells: { value: new Vector3(0.25, 0.37, 0.8) },
 };
 const FLOODS = { p: { value: [0, 1, 2, 3].map(() => new Vector4()) }, d: { value: [0, 1, 2, 3].map(() => new Vector4(0, 0, -1, 2)) } };
@@ -53,7 +34,7 @@ function look(kind: Kind, star: Vector3, starlight: RGB): ShaderMaterial {
       uFloodP: FLOODS.p, uFloodD: FLOODS.d, uCalm: CALM, uThrust: THRUST, uDocking: DOCKING,
       tHull: TEX.hull, tCells: TEX.cells, tFoil: TEX.foil, tMarks: TEX.marks,
     },
-    vertexShader: /* glsl */ `varying vec4 vCol; varying vec3 vWp, vWn, vOp, vOn; varying vec2 vUv;
+    vertexShader:  `varying vec4 vCol; varying vec3 vWp, vWn, vOp, vOn; varying vec2 vUv;
     void main(){
       #if defined(USE_COLOR_ALPHA)
       vCol = color;
@@ -65,29 +46,26 @@ function look(kind: Kind, star: Vector3, starlight: RGB): ShaderMaterial {
       vUv = uv; vOp = position; vOn = normal;
       vWp = (modelMatrix*vec4(position, 1.)).xyz; vWn = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*vec4(vWp, 1.);
     }`,
-    fragmentShader: /* glsl */ `precision highp float;
+    fragmentShader:  `precision highp float;
     uniform float uTime, uKey, uRim, uFloodPower, uCalm, uThrust, uDocking; uniform vec3 uStar, uFill, uFlood, uCells; uniform vec4 uFloodP[4], uFloodD[4];
     uniform sampler2D tHull, tCells, tFoil, tMarks;
     varying vec4 vCol; varying vec3 vWp, vWn, vOp, vOn; varying vec2 vUv;
     ${NOISE}
-    // a repeating picture laid on from all three sides of the piece, each where the surface faces that way
     vec3 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t, p.zy).rgb*w.x + texture2D(t, p.xz).rgb*w.y + texture2D(t, p.xy).rgb*w.z; }
     void main(){
       vec3 pc = vCol.rgb;
       ${kind === 'glow' ? `
-      // lamps: the colour says which
       float on = 1.;
       vec3 c = pc;
-      if (pc.r > 0.99 && pc.g > 0.99 && pc.b > 0.99) on = uCalm > 0.5 ? 0.6 : 0.35 + 6.*(exp(-fract(uTime*0.62)*60.) + exp(-max(fract(uTime*0.62) - 0.15, 0.)*60.)*step(0.15, fract(uTime*0.62)));   // strobes: a double flash
-      else if (pc.r > 0.99 && pc.g > 0.88 && pc.b > 0.7) on = 2.2;                                     // floodlights' lenses
-      else if (pc.r > 0.99 && pc.g > 0.45 && pc.g < 0.55 && pc.b < 0.05) {                              // docking lights: chasing round the ring while a ship comes in
+      if (pc.r > 0.99 && pc.g > 0.99 && pc.b > 0.99) on = uCalm > 0.5 ? 0.6 : 0.35 + 6.*(exp(-fract(uTime*0.62)*60.) + exp(-max(fract(uTime*0.62) - 0.15, 0.)*60.)*step(0.15, fract(uTime*0.62)));
+      else if (pc.r > 0.99 && pc.g > 0.88 && pc.b > 0.7) on = 2.2;
+      else if (pc.r > 0.99 && pc.g > 0.45 && pc.g < 0.55 && pc.b < 0.05) {
         float k = atan(vOp.z - 0., vOp.x)*0.159 + 0.5;
         on = mix(0.5, 0.25 + 2.5*step(fract(uTime*0.9 - k), 0.25), uDocking*(1. - uCalm));
       }
-      else if (pc.b > 0.9 && pc.g > 0.8 && pc.r < 0.6) on = 0.15 + 1.6*uThrust;                         // the shuttle's engines
-      else if (pc.r > 0.9 && pc.g < 0.2 || pc.g > 0.9 && pc.r < 0.3) on = 1.6;                          // navigation lights
+      else if (pc.b > 0.9 && pc.g > 0.8 && pc.r < 0.6) on = 0.15 + 1.6*uThrust;
+      else if (pc.r > 0.9 && pc.g < 0.2 || pc.g > 0.9 && pc.r < 0.3) on = 1.6;
       else {
-        // ports: lit rooms, each now and then going dark for a while (or a dark one lighting up)
         vec3 cell = floor(vOp*1.6 + 0.5);
         float h = hash3(cell), slot = floor(uTime/(9. + 8.*h) + h*7.);
         float dark = step(0.86, hash3(cell + slot*1.7))*(1. - uCalm);
@@ -105,35 +83,28 @@ function look(kind: Kind, star: Vector3, starlight: RGB): ShaderMaterial {
       ${kind === 'rock' ? 'alb = pc*(0.85 + 0.3*noise3(vWp*0.6)); shine = 12.; sk = 0.02;' : ''}
       ${kind === 'hull' ? `
       if (pc.r > 0.97 && pc.b > 0.97 && pc.g < 0.03) {
-        // a stencilled marking: its picture, cut out
         vec4 mk = texture2D(tMarks, vUv);
         if (mk.a < 0.5) discard;
         alb = mk.rgb*0.85; sk = 0.03;
       } else if (pc.b > pc.r*3. && pc.b > pc.g*2.5 && pv < 0.2) {
-        // solar cells: the picture's grid, and glassy (they mirror the dark and a little of the gas)
         alb = tri(tCells, vOp/2.2, w)*0.7; glossy = 1.; shine = 300.; sk = 0.5;
       } else if (pc.r > 0.6 && pc.g > 0.3 && pc.g < 0.66 && pc.b < 0.2) {
-        // gold foil: crinkled, so its light breaks up into glints
         float fl = dot(tri(tFoil, vOp/1.1, w), vec3(0.333));
         alb = pc*(0.35 + 0.75*fl); gold = 0.2 + 1.6*fl*fl; shine = 14. + 60.*fl; sk = 0.;
       } else {
-        // blanket in panels (seams, quilting, ties); paint over the same panels; bare aluminium; radiator ribs
         float lum = dot(tri(tHull, vOp/4.2, w), vec3(0.3, 0.59, 0.11))*1.22;
         float white = smoothstep(0.4, 0.6, pv)*(1. - smoothstep(0.1, 0.25, ps));
         float bare = (1. - smoothstep(0.05, 0.12, ps))*smoothstep(0.22, 0.3, pv)*(1. - smoothstep(0.42, 0.5, pv));
         float dark = 1. - smoothstep(0.08, 0.12, pv);
         alb = pc*mix(1., lum, mix(0.55, 0.95, white)*(1. - bare)*(1. - dark));
         alb *= mix(1., 0.9 + 0.2*noise3(vOp*1.7), bare);
-        alb *= mix(1., 0.7 + 0.6*step(0.45, fract(vOp.z*3.)), dark);                    // (the radiators' ribs run across them)
+        alb *= mix(1., 0.7 + 0.6*step(0.45, fract(vOp.z*3.)), dark);
         shine = mix(mix(18., 60., bare), 40., dark); sk = mix(mix(0.04, 0.35, bare), 0.12, dark);
       }` : ''}
-      // the star: hard, and only on what faces it
       float ndl = dot(n, uStar);
       vec3 star = ${vec3([1, 1, 1])}*uKey;
       vec3 col = alb*star*max(ndl, 0.)*smoothstep(-0.02, 0.15, ndl)*(0.6 + 0.4*open);
-      // a breath of cold all round, so the night side is never quite black
       col += alb*uFill*(0.65 + 0.35*n.y)*ao + uFill*0.05;
-      // the station's own floodlights
       for (int i = 0; i < 4; i++) {
         vec3 L = uFloodP[i].xyz - vWp; float d2 = max(dot(L, L), 0.5); vec3 l = L*inversesqrt(d2);
         float cone = smoothstep(uFloodD[i].w, uFloodD[i].w + 0.22, dot(-l, uFloodD[i].xyz));
@@ -141,14 +112,11 @@ function look(kind: Kind, star: Vector3, starlight: RGB): ShaderMaterial {
         float sp = pow(max(dot(n, normalize(l + sv)), 0.), shine)*(sk + gold*0.6);
         col += (alb*max(dot(n, l), 0.)*ao + mix(vec3(1.), pc*2., gold)*sp)*uFlood*k;
       }
-      // the star along the edges it grazes
       float rim = pow(1. - max(dot(n, sv), 0.), 4.)*smoothstep(-0.3, 0.25, ndl);
       col += (alb + 0.06)*star*rim*uRim;
-      // the star's highlight: foil breaks it into glints, cells and bare metal hold it tight
       float sp = pow(max(dot(n, normalize(uStar + sv)), 0.), shine)*step(0., ndl);
       col += mix(vec3(sk), pc*2.4*gold, step(0.001, gold))*star*sp*(1. + 3.*glossy);
       ${kind === 'hull' ? `
-      // what the cells mirror: the dark, and the gas off toward the hoop
       vec3 r = reflect(-sv, n);
       float fr = 0.04 + 0.96*pow(1. - max(dot(n, sv), 0.), 5.);
       col += glossy*fr*(vec3(0.003, 0.005, 0.014) + vec3(0.012, 0.01, 0.03)*pow(max(dot(r, ${NEBULA}), 0.), 4.));
@@ -165,7 +133,6 @@ function look(kind: Kind, star: Vector3, starlight: RGB): ShaderMaterial {
 
 let glowMat: ShaderMaterial | null = null;
 
-/** The four looks of what is outside (`star`: toward the star; `starlight`: its colour). */
 export async function outsideLooks(star: RGB, starlight: RGB): Promise<Record<string, Material>> {
   const load = (name: string, colour: boolean): Promise<void> =>
     picture(`assets/props/outside-${name}.webp`, colour).then((t) => { TEX[name].value = t; }).catch(() => console.warn(`Bay 07: no outside-${name}.webp`));
@@ -177,31 +144,30 @@ export async function outsideLooks(star: RGB, starlight: RGB): Promise<Record<st
   return { outside_hull: look('hull', s, starlight), outside_glow: glowMat, outside_rock: look('rock', s, starlight), outside_gem: look('gem', s, starlight) };
 }
 
-// ---- the lights seen as points, and the thrusters' puffs ----
-const SPARK_VS = /* glsl */ `attribute float kind, idx; uniform float uTime, uPx, uCalm, uThrust, uDocking; uniform vec4 uPuff;
+const SPARK_VS =  `attribute float kind, idx; uniform float uTime, uPx, uCalm, uThrust, uDocking; uniform vec4 uPuff;
 varying vec3 vCol; varying float vSoft;
 void main(){
   vec4 mv = modelViewMatrix*vec4(position, 1.);
   gl_Position = projectionMatrix*mv;
   float d = max(-mv.z, 1.), size = 0.8, f = fract(uTime*0.62 + idx*0.031);
   vSoft = 3.;
-  if (kind < 0.5) vCol = vec3(1., 0.07, 0.03)*5.;                                                       // red, to the left
-  else if (kind < 1.5) vCol = vec3(0.1, 1., 0.28)*5.;                                                    // green, to the right
-  else if (kind < 2.5) {                                                                                  // strobes: a double flash, every second and a half
+  if (kind < 0.5) vCol = vec3(1., 0.07, 0.03)*5.;
+  else if (kind < 1.5) vCol = vec3(0.1, 1., 0.28)*5.;
+  else if (kind < 2.5) {
     float on = uCalm > 0.5 ? 0.15 : exp(-f*55.) + step(0.15, f)*exp(-(f - 0.15)*55.);
     vCol = vec3(1., 1., 1.)*on*24.; size = 1.5;
-  } else if (kind < 3.5) {                                                                                // docking lights
+  } else if (kind < 3.5) {
     vCol = vec3(1., 0.5, 0.05)*mix(0.8, 0.3 + 4.*step(fract(uTime*0.9 - idx*0.25), 0.25), uDocking*(1. - uCalm)); size = 0.6;
-  } else if (kind < 4.5) {                                                                                // the shuttle's engines
+  } else if (kind < 4.5) {
     vCol = vec3(0.35, 0.8, 1.2)*uThrust*2.2; size = 1.0;
-  } else {                                                                                                // a thruster's puff, swelling and fading
+  } else {
     float life = idx < 0.5 ? uPuff.x : idx < 1.5 ? uPuff.y : idx < 2.5 ? uPuff.z : uPuff.w;
     float alive = step(0.001, life)*step(life, 0.999);
     vCol = vec3(0.6, 0.66, 0.78)*pow(1. - life, 2.)*1.4*alive; size = 0.5 + 3.5*sqrt(life); vSoft = 1.4;
   }
   gl_PointSize = dot(vCol, vec3(1.)) > 0.001 ? max(2.5, size*uPx/d) : 0.;
 }`;
-const SPARK_FS = /* glsl */ `precision highp float; varying vec3 vCol; varying float vSoft;
+const SPARK_FS =  `precision highp float; varying vec3 vCol; varying float vSoft;
 void main(){ float r = length(gl_PointCoord - 0.5)*2.; gl_FragColor = vec4(vCol*pow(max(1. - r, 0.), vSoft), 1.); }`;
 let sparkMat: ShaderMaterial | null = null;
 function sparks(at: Vector3[], kinds: number[], idx: number[]): Points {
@@ -219,7 +185,6 @@ function sparks(at: Vector3[], kinds: number[], idx: number[]): Points {
   return p;
 }
 
-/** The lamps on a node, found by their colour: each kind's lamps gathered into clusters (their middles and facings, in the node's own frame). */
 function lamps(node: Object3D): Record<string, { at: Vector3; facing: Vector3 }[]> {
   const out: Record<string, { at: Vector3; facing: Vector3; n: number }[]> = {};
   node.updateWorldMatrix(true, true);
@@ -247,7 +212,6 @@ function lamps(node: Object3D): Record<string, { at: Vector3; facing: Vector3 }[
   return out;
 }
 
-// ---- what moves ----
 interface Turner { o: Object3D; rest: Quaternion }
 let drum: Turner | null = null, dish: Turner | null = null, wings: Turner[] = [];
 let main: Object3D | null = null, shuttle: Object3D | null = null;
@@ -259,7 +223,6 @@ const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
 let puffNext = 0;
 const puffAt: Vector3[] = [];
 
-/** Find what is outside in the model, give its lamps their points, and get ready to move it. */
 export function outsideStart(model: Object3D): void {
   drum = dish = null; wings = []; main = shuttle = null; drifts = []; floodsAt = []; dock.ok = false;
   let seed = 1;
@@ -283,13 +246,11 @@ export function outsideStart(model: Object3D): void {
       if (d.length) {
         node.updateWorldMatrix(true, false);
         dock.at.set(0, 0, 0); for (const c of d) dock.at.add(c.at); dock.at.divideScalar(d.length);
-        // (the docking port looks along the station's frame +z, which is the node's own +y in three)
         dock.out.set(0, 1, 0).transformDirection(node.matrixWorld);
         dock.at.applyMatrix4(node.matrixWorld); dock.ok = true;
       }
     }
     if (node.name === 'outside_shuttle') {
-      // its thrusters: four puffs at the corners of its cab, where the forward-firing jets would be
       const g = new Vector3();
       let b: BufferGeometry | null = null;
       node.traverse((o) => { if (!b && (o as Mesh).isMesh) b = (o as Mesh).geometry; });
@@ -319,15 +280,14 @@ function frameFloods(): void {
 const smooth = (t: number): number => { t = Math.min(Math.max(t, 0), 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 const ROUND = 160;
 
-/** The shuttle's round: where it is, where its nose looks, how hard it is thrusting, and whether it is docking (t: seconds into the round). */
 function shuttleAt(t: number, pos: Vector3, nose: Vector3): { thrust: number; docking: number; seen: boolean } {
   const D = dock.at, A = dock.out, side = new Vector3(1, 0, 0), up = new Vector3(0, 1, 0);
-  const C = D.clone().addScaledVector(A, 7.4);                    // docked: its middle this far out from the port
-  const H = D.clone().addScaledVector(A, 22);                     // where it waits to line up
-  const S = H.clone().addScaledVector(A, 40).addScaledVector(side, -175).addScaledVector(up, 30);  // where it comes from (out of sight, beyond the window's left edge)
-  const E = H.clone().addScaledVector(A, 25).addScaledVector(side, 140).addScaledVector(up, -12);  // where it goes (out of sight, beyond the right edge)
+  const C = D.clone().addScaledVector(A, 7.4);
+  const H = D.clone().addScaledVector(A, 22);
+  const S = H.clone().addScaledVector(A, 40).addScaledVector(side, -175).addScaledVector(up, 30);
+  const E = H.clone().addScaledVector(A, 25).addScaledVector(side, 140).addScaledVector(up, -12);
   const into = A.clone().negate();
-  if (t < 62) {                                                    // in from the left, slowing; turning to face the port as it comes
+  if (t < 62) {
     const k = smooth(t / 62);
     const mid = S.clone().lerp(H, 0.5).addScaledVector(A, 14);
     pos.copy(S).multiplyScalar((1 - k) * (1 - k)).addScaledVector(mid, 2 * k * (1 - k)).addScaledVector(H, k * k);
@@ -345,29 +305,25 @@ function shuttleAt(t: number, pos: Vector3, nose: Vector3): { thrust: number; do
 }
 
 const _pos = new Vector3(), _nose = new Vector3();
-/** Move what is outside on by dt (time: the game's clock). */
 export function outsideFrame(dt: number, time: number): void {
   const calm = UI.calm;
   CALM.value = calm ? 1 : 0;
   PX.value = Post.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
   const t = calm ? 0 : time;
-  // the drum turns about the truss; the wings track the star a few degrees; the dish nods and looks about
   const dr = drum as Turner | null, di = dish as Turner | null;
   if (dr) dr.o.quaternion.copy(dr.rest).multiply(_q.setFromAxisAngle(X, ((t * 2 * Math.PI) / 48) % (2 * Math.PI)));
   wings.forEach((w, i) => w.o.quaternion.copy(w.rest).multiply(_q.setFromAxisAngle(X, 0.085 * Math.sin((t * 2 * Math.PI) / 36 + i * 0.7))));
   if (di) di.o.quaternion.copy(di.rest).multiply(_q.setFromAxisAngle(X, 0.11 * Math.sin((t * 2 * Math.PI) / 19))).multiply(_q2.setFromAxisAngle(Y, 0.09 * Math.sin((t * 2 * Math.PI) / 31 + 1)));
   if (!calm) for (const d of drifts) d.o.rotateOnAxis(d.axis, d.speed * dt);
-  // the shuttle on its round
   const sh = shuttle as Object3D | null;
   if (sh && dock.ok) {
     const r = shuttleAt(calm ? 100 : time % ROUND, _pos, _nose);
     if (sh.parent) sh.parent.worldToLocal(sh.position.copy(_pos)); else sh.position.copy(_pos);
-    _m.lookAt(_nose, _v.set(0, 0, 0), Y);                          // (lookAt turns +z to look along `nose`)
+    _m.lookAt(_nose, _v.set(0, 0, 0), Y);
     sh.quaternion.setFromRotationMatrix(_m);
     if (sh.parent) sh.quaternion.premultiply(_q.copy(sh.parent.getWorldQuaternion(_q2)).invert());
     sh.visible = r.seen;
     THRUST.value = calm ? 0 : r.thrust; DOCKING.value = r.docking;
-    // the odd puff of its thrusters while it brakes and lines up: one jet at a time, each a second and a half
     const tt = time % ROUND;
     for (let i = 0; i < 4; i++) {
       const life = PUFF.value.getComponent(i);
@@ -381,10 +337,3 @@ export function outsideFrame(dt: number, time: number): void {
   }
   frameFloods();
 }
-
-export function outsideLeave(): void {
-  drum = dish = null; wings = []; main = shuttle = null; drifts = []; floodsAt = []; dock.ok = false;
-  PUFF.value.set(0, 0, 0, 0); THRUST.value = 0; DOCKING.value = 0;
-}
-
-if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__outside = { LOOK, FLOODS, dock };
