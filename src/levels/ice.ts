@@ -15,7 +15,7 @@ import type { Dims, Level } from './types';
 // colours, as light sees them (not as a screen stores them)
 const SNOW: RGB = [0.8, 0.84, 0.9], FROST: RGB = [0.82, 0.87, 0.93], KEY: RGB = [0.035, 0.12, 0.3];
 /** the air: what the fine snow in it looks like against the night (and the sky at the horizon), the mist lying in the valley, and the moon's glow in both */
-const HAZE: RGB = [0.085, 0.115, 0.18], MIST: RGB = [0.11, 0.145, 0.22], GLOW: RGB = [0.2, 0.25, 0.36];
+const HAZE: RGB = [0.064, 0.088, 0.146], MIST: RGB = [0.078, 0.105, 0.166], GLOW: RGB = [0.15, 0.19, 0.29];
 /** towards the moon as it is seen, and towards the light said to come from it (higher and further round, so shadows are not a court long and things are lit from the side) */
 const MOON: RGB = [0.397, 0.216, -0.892], LIGHT: RGB = [0.533, 0.5, -0.682];
 /** and towards it as the range across the valley is lit: from further round still and lower, so that every face of it stands out (the model's baked shadows are cast the same way) */
@@ -37,12 +37,12 @@ vec3 air(vec3 col, vec3 wp){
   // the mist that lies in the valley, in banks that drift: thick below, gone a little above
   float y0 = cameraPosition.y, dy = wp.y - y0;
   float e0 = exp(-(y0 + 34.)/9.), e1 = exp(min(-(wp.y + 34.)/9., 9.));
-  float mist = 0.03*d*(abs(dy) < 0.05 ? e0 : 9.*(e0 - e1)/dy);
+  float mist = 0.017*d*(abs(dy) < 0.05 ? e0 : 9.*(e0 - e1)/dy);
   mist *= 0.55 + 0.9*noise2(wp.xz*0.011 + vec2(uTime*0.006, 0.));
-  col = mix(col, ${vec3(MIST)}*(1. + 1.3*pow(side, 3.)), 1. - exp(-mist));
+  col = mix(col, ${vec3(MIST)}*(1. + 1.1*pow(side, 3.)), 1. - exp(-mist));
   // the fine snow in the air everywhere, thinner the higher up; it holds the moon's light on the moon's side
   float k = rd.y*d/70.;
-  float haze = 0.0024*exp(-max(y0, 0.)/70.)*d*(abs(k) < 1e-3 ? 1. : (1. - exp(-k))/k);
+  float haze = 0.0014*exp(-max(y0, 0.)/70.)*d*(abs(k) < 1e-3 ? 1. : (1. - exp(-k))/k);
   vec3 hc = ${vec3(HAZE)} + ${vec3(GLOW)}*(pow(side, 3.)*0.55*exp(-max(rd.y, 0.)*5.) + pow(to, 24.)*0.5);
   return mix(col, hc, 1. - exp(-haze));
 }`;
@@ -396,7 +396,7 @@ function plumes(from: { at: RGB; long: number; wide: number; gain: number }[]): 
       vec3 rd = normalize(vWp - cameraPosition);
       float d = distance(vWp, cameraPosition);
       vec3 col = vec3(0.34, 0.42, 0.58)*(0.35 + 2.3*pow(max(dot(rd, ${vec3(MOON)}), 0.), 2.5));
-      gl_FragColor = vec4(col*a*vK.z*smoothstep(1.5, 6., d)*exp(-d*0.0012), 1.);
+      gl_FragColor = vec4(col*a*vK.z*0.8*smoothstep(1.5, 6., d)*exp(-d*0.0012), 1.);
     }`, 8);
 }
 
@@ -425,7 +425,7 @@ function rags(at: RGB[]): Mesh {
       float d = distance(vWp, cameraPosition);
       vec3 rd = (vWp - cameraPosition)/d;
       vec3 col = vec3(0.3, 0.38, 0.54)*(0.3 + 1.8*pow(max(dot(rd, ${vec3(MOON)}), 0.), 2.5));
-      gl_FragColor = vec4(col*a*0.5*smoothstep(2., 7., d), 1.);
+      gl_FragColor = vec4(col*a*0.32*smoothstep(2., 7., d), 1.);
     }`, 7);
 }
 
