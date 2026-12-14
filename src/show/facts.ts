@@ -1,8 +1,8 @@
-export interface ModelFact { name: string; n: number; usd: number; endpoints: string[] }
-interface EndpointFact { id: string; model: string; how: string; n: number; usd: number }
+export interface ModelFact { name: string; n: number; endpoints: string[] }
+interface EndpointFact { id: string; model: string; how: string; n: number }
 
 export interface Facts {
-  ledger: { requests: number; usd: number; models: ModelFact[]; endpoints: EndpointFact[] };
+  ledger: { requests: number; models: ModelFact[]; endpoints: EndpointFact[] };
   meshes: { guard: { raw: number; game: number }; mech: { raw: number; body: number; armor: number }; hall: number };
   rig: { joints: number; height: number };
   armor: { kinds: number; pieces: number; names: string[] };
@@ -22,4 +22,4 @@ export async function loadFacts(): Promise<Facts> {
 }
 
 export const fmt = (n: number): string => Math.round(n).toLocaleString('en-US');
-export const model = (name: string): ModelFact => F.ledger.models.find((m) => m.name === name) ?? { name, n: 0, usd: 0, endpoints: [] };
+export const model = (name: string): ModelFact => F.ledger.models.find((m) => m.name === name) ?? { name, n: 0, endpoints: [] };

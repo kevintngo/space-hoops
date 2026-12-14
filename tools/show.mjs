@@ -54,18 +54,14 @@ const kb = (f) => Math.round(statSync(f).size / 1024);
 async function facts() {
   const ledger = readFileSync(join(ART, 'spend.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const endpoints = {}, models = {};
-  let n = 0, usd = 0;
+  let n = 0;
   for (const r of ledger) {
-    const e = r.endpoint, cost = Number(r.usd ?? r.est_usd ?? 0), m = MODELS[e] ?? { model: e, how: '' };
-    (endpoints[e] ??= { id: e, model: m.model, how: m.how, n: 0, usd: 0 }).n++;
-    endpoints[e].usd += cost;
-    (models[m.model] ??= { name: m.model, n: 0, usd: 0, endpoints: [] }).n++;
-    models[m.model].usd += cost;
+    const e = r.endpoint, m = MODELS[e] ?? { model: e, how: '' };
+    (endpoints[e] ??= { id: e, model: m.model, how: m.how, n: 0 }).n++;
+    (models[m.model] ??= { name: m.model, n: 0, endpoints: [] }).n++;
     if (!models[m.model].endpoints.includes(e)) models[m.model].endpoints.push(e);
-    n++; usd += cost;
+    n++;
   }
-  const round = (x) => Math.round(x * 100) / 100;
-  for (const o of [...Object.values(endpoints), ...Object.values(models)]) o.usd = round(o.usd);
 
   const R = io();
   const raw = {};
@@ -82,7 +78,7 @@ async function facts() {
 
   const out = {
     ledger: {
-      requests: n, usd: round(usd),
+      requests: n,
       models: Object.values(models).sort((a, b) => b.n - a.n),
       endpoints: Object.values(endpoints).sort((a, b) => b.n - a.n),
     },
@@ -104,7 +100,7 @@ async function facts() {
   };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'facts.json'), JSON.stringify(out, null, 1) + '\n');
-  console.log(`facts.json: ${n} requests, $${round(usd)}; raw ${raw.guard} / ${raw.mech} triangles`);
+  console.log(`facts.json: ${n} requests; raw ${raw.guard} / ${raw.mech} triangles`);
 }
 
 async function meshes() {
