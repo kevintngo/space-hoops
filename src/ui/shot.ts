@@ -16,7 +16,7 @@ const C = { amber: '#ffb340', orange: '#ff7a3d', green: '#6ef29a', red: '#ff6b5a
 
 const _p = new Vector3();
 const grain = new Image();
-grain.src = '/assets/ui/gunmetal.webp';
+grain.src = 'assets/ui/gunmetal.webp';
 let grainPat: CanvasPattern | null = null;
 let box: HTMLElement, cv: HTMLCanvasElement, g: CanvasRenderingContext2D, tag: HTMLElement, verdict: HTMLElement, say: HTMLElement, key: HTMLElement;
 let H = 180, dpr = 1;

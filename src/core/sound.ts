@@ -18,7 +18,7 @@ interface Meta {
   music?: { file: string; mark: number; loop: Take };
 }
 interface Bank { buf: AudioBuffer; takes: Take[]; origin: number; last: number }
-const DIR = '/assets/audio/';
+const DIR = 'assets/audio/';
 let meta: Meta | null = null;
 const bank: Record<string, Bank> = {};
 const raw: Record<string, ArrayBuffer> = {};

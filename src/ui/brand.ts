@@ -2,8 +2,8 @@ interface Art { src: string; w: number; h: number; half?: string }
 
 const BRAND = {
   name: 'Space Hoops',
-  logo: { src: '/assets/brand/space-hoops-logo.webp', half: '/assets/brand/space-hoops-logo@half.webp', w: 2000, h: 1026 } as Art | null,
-  small: { src: '/assets/brand/space-hoops-mark.png', w: 512, h: 512 } as Art | null,
+  logo: { src: 'assets/brand/space-hoops-logo.webp', half: 'assets/brand/space-hoops-logo@half.webp', w: 2000, h: 1026 } as Art | null,
+  small: { src: 'assets/brand/space-hoops-mark.png', w: 512, h: 512 } as Art | null,
 };
 
 export function title(id: string, cls = ''): string {
