@@ -1,6 +1,6 @@
 # Space Hoops: the prompts
 
-[Space Hoops](README.md) was built by talking to Claude. These are the prompts that shaped it, as they were typed, typos and all, apart from a few names that are left out or made general. Small fixes and one-word replies are left out too.
+[Space Hoops](README.md) was built by talking to Claude. These are the prompts that shaped it, as they were typed, typos and all, apart from a few names that are left out or made general. Small fixes and one-word replies are left out too. Three sections end with a picture of what their prompts changed.
 
 [The idea](#the-idea) · [The hero](#the-hero) · [The first court](#the-first-court) · [More courts](#more-courts) · [The space level](#the-space-level) · [A team of agents](#a-team-of-agents) · [Rook](#rook) · [The making-of](#the-making-of) · [Shipping](#shipping)
 
@@ -49,6 +49,8 @@
 > i'm thinking there would be realistic clothing texture like this
 
 <sub>With three reference pictures attached.</sub>
+
+<p align="center"><img src="docs/media/prompts/hero.jpg" width="100%" alt="The hero three ways: a drawing of four views with no face, a sheet of nine faces, and the finished player in the game."></p>
 
 ## The first court
 
@@ -130,6 +132,8 @@
 >
 > All of this should be done with opus 5.5 sub agents
 
+<p align="center"><img src="docs/media/prompts/space.jpg" width="100%" alt="The space level three ways: the concept picture, the first pass in the game, and the level as it is now."></p>
+
 ## A team of agents
 
 > you could use subagents (opus 5.5) to do the work if needed. You are the planner and advisor.  Let's have opus 5.5 subagents as the implementers
@@ -167,6 +171,8 @@
 > make an opus 5.5 agent that does that
 >
 > also an opus 5.5 that does short cinematic at the beginning to show the stage.  and a cinematic when you challenge the opponent .  just very quick ones but AAA camera work.  skippable with holding spacebar.  you are the best cinematic director.  again make it quick , just to set the stage
+
+<p align="center"><img src="docs/media/prompts/rook.jpg" width="100%" alt="Before, the rival was a second copy of the hero. After, the rival is Rook, a robot in a red jersey."></p>
 
 ## The making-of
 

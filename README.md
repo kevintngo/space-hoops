@@ -22,15 +22,15 @@
 
 ## The game
 
-You are the guard in green. Rook, the robot, is already on the court, running his drills. Walk up to him and press <kbd>F</kbd> to play him to 11. Let go of a shot at the perfect moment and the ball catches fire.
+You are the guard in green. Rook, the robot, is already on the court, running his drills. Walk up to him and press **F** to play him to 11. Let go of a shot at the perfect moment and the ball catches fire.
 
 | To | Press |
 | :-- | :-- |
-| Move | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, with <kbd>Shift</kbd> to sprint |
-| Shoot | Hold <kbd>E</kbd> and let go in the green |
-| Dunk or lay up | <kbd>Space</kbd>, near the rim |
-| Dribble | <kbd>Z</kbd> and <kbd>C</kbd> are your two hands. <kbd>X</kbd> steps back, <kbd>R</kbd> fakes |
-| Defend | <kbd>E</kbd> or <kbd>Space</kbd> to block, <kbd>Z</kbd> or <kbd>C</kbd> to steal |
+| Move | **W** **A** **S** **D**, with **Shift** to sprint |
+| Shoot | Hold **E** and let go in the green |
+| Dunk or lay up | **Space**, near the rim |
+| Dribble | **Z** and **C** are your two hands. **X** steps back, **R** fakes |
+| Defend | **E** or **Space** to block, **Z** or **C** to steal |
 
 On a phone it plays with touch buttons.
 
@@ -61,14 +61,9 @@ The game also explains itself, in [How it was made](https://kevintngo.github.io/
 
 ## Run it
 
-```bash
-git clone https://github.com/kevintngo/space-hoops.git
-cd space-hoops
-npm install
-npm run dev
-```
+Clone this repository, then run **npm install** and **npm run dev**. It needs Node 20.19 or newer and a browser with WebGL 2.
 
-It needs Node 20.19 or newer and a browser with WebGL 2. The game is in [`src/`](src). The scripts that call fal, with the prompts they send, are in [`tools/`](tools).
+The game is in [src](src). The scripts that call fal, with the prompts they send, are in [tools](tools).
 
 ## Credits
 
