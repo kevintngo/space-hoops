@@ -1,6 +1,6 @@
 # Space Hoops: the prompts
 
-[Space Hoops](README.md) was built by talking to Claude. These are the prompts that shaped it, as they were typed, typos and all, apart from a few names that are left out or made general. Small fixes and one-word replies are left out too. Three sections end with a picture of what their prompts changed.
+[Space Hoops](README.md) was built by talking to Claude. These are the prompts that shaped it, as they were typed, typos and all, apart from a few names that are left out or made general. Small fixes and one-word replies are left out too. Six pictures along the way show what the prompts changed.
 
 [The idea](#the-idea) · [The hero](#the-hero) · [The first court](#the-first-court) · [More courts](#more-courts) · [The space level](#the-space-level) · [A team of agents](#a-team-of-agents) · [Rook](#rook) · [The making-of](#the-making-of) · [Shipping](#shipping)
 
@@ -76,6 +76,8 @@
 >
 > Save in a new folder in games folder
 
+<p align="center"><img src="docs/media/prompts/court.jpg" width="100%" alt="The first court two ways: the concept picture, and the first build in the game."></p>
+
 > he still runs kind of funny though.  do we want to use mixamo?
 
 ## More courts
@@ -110,6 +112,8 @@
 
 > we're just going to do one level: the space level.  let's focus on it, make sure it's AAA, with amazing design, props and lighting
 
+<p align="center"><img src="docs/media/prompts/space.jpg" width="100%" alt="The space level three ways: the concept picture, the first pass in the game, and the level as it is now."></p>
+
 > \[…\] how about you (fable 5.2) make them in  blender
 
 <sub>About the props in the bay.</sub>
@@ -132,7 +136,7 @@
 >
 > All of this should be done with opus 5.5 sub agents
 
-<p align="center"><img src="docs/media/prompts/space.jpg" width="100%" alt="The space level three ways: the concept picture, the first pass in the game, and the level as it is now."></p>
+<p align="center"><img src="docs/media/prompts/fixes.jpg" width="100%" alt="Two fixes, before and after: the hoop's see-through backboard became a solid one, and the plants went from plain shapes to new models with textures."></p>
 
 ## A team of agents
 
@@ -150,12 +154,6 @@
 >
 > new opus 5.5 agent will implement the loading screen for the game.  it will be simple loading, like black screen but it has a loading in the center, tastefully animated.
 
-> can you paint the eyes/expression in the black part of his visor, with some ways to make it look digital
->
-> add a bit more texture on his gear
->
-> make a subagent opus 5.5 to polish and refine details in the game (just the look, maybe the level, and lighting and any other AAA quality game things that i'm not aware of that would make our game look more aaa)
-
 ## Rook
 
 > let's spin up a subagent opus 5.5 .  tell it how to build an opponent for this 1v1. and make the opponent, it's a space mech character wearing a faceless helmet. same cel sharing and textures process
@@ -164,7 +162,15 @@
 
 > mech opponent should have a jersey if possible
 
+<p align="center"><img src="docs/media/prompts/rook.jpg" width="100%" alt="Before, the rival was a second copy of the hero. After, the rival is Rook, a robot in a red jersey."></p>
+
 > can you make the rival a bit easier (since it's a demo, i don't want to look too bad)
+
+> can you paint the eyes/expression in the black part of his visor, with some ways to make it look digital
+>
+> add a bit more texture on his gear
+>
+> make a subagent opus 5.5 to polish and refine details in the game (just the look, maybe the level, and lighting and any other AAA quality game things that i'm not aware of that would make our game look more aaa)
 
 > it shoudl be similar to popular basketball games on Roblox where the rival has his own ball and he's practicing, shooting free throwws, layups, dunks etc.  and then you can go up and challenge, and then the 1v1 starts.  not at the beginning
 >
@@ -172,7 +178,7 @@
 >
 > also an opus 5.5 that does short cinematic at the beginning to show the stage.  and a cinematic when you challenge the opponent .  just very quick ones but AAA camera work.  skippable with holding spacebar.  you are the best cinematic director.  again make it quick , just to set the stage
 
-<p align="center"><img src="docs/media/prompts/rook.jpg" width="100%" alt="Before, the rival was a second copy of the hero. After, the rival is Rook, a robot in a red jersey."></p>
+<p align="center"><img src="docs/media/prompts/visor.jpg" width="100%" alt="Rook's visor three ways: black at first, then a sheet of faces drawn in lights, then one of those faces in the game."></p>
 
 ## The making-of
 
